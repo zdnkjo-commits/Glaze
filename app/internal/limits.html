@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: goynav:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Limiteurs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark anim-subtle">
+<div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<main class="page" style="padding:32px 14px 24px">
+  <h1 style="font-size:26px;margin-top:-20px">Limiteurs</h1>
+  <p class="sub" style="margin-bottom:16px">Comme Opera GX : fixe le maximum que GoyNav peut utiliser.</p>
+  <section class="glass card rise" style="margin-bottom:12px">
+    <div class="set" style="padding:0 0 10px;border:0"><div><h3>Mémoire (RAM)</h3><p id="ramNow">…</p></div><button class="switch" role="switch" data-key="ramLimitOn" aria-label="Limiteur de RAM"></button></div>
+    <canvas id="gRam" width="340" height="60" style="width:100%;height:60px" aria-hidden="true"></canvas>
+    <label class="range" style="margin-top:8px"><span style="flex:1">Maximum</span><input type="range" id="ramR" data-key="ramLimitMB" min="512" step="128"><output></output></label>
+    <p class="status" style="margin:6px 0 0;font-size:12px">Au-dessus, les onglets de fond les plus anciens passent en veille.</p>
+  </section>
+  <section class="glass card rise" style="margin-bottom:12px;animation-delay:.05s">
+    <div class="set" style="padding:0 0 10px;border:0"><div><h3>Processeur (CPU)</h3><p id="cpuNow">…</p></div><button class="switch" role="switch" data-key="cpuLimitOn" aria-label="Limiteur de processeur"></button></div>
+    <canvas id="gCpu" width="340" height="60" style="width:100%;height:60px" aria-hidden="true"></canvas>
+    <label class="range" style="margin-top:8px"><span style="flex:1">Maximum</span><input type="range" data-key="cpuLimitPct" min="5" max="90" step="5"><output></output></label>
+    <p class="status" style="margin:6px 0 0;font-size:12px">Au-dessus, l'arrière-plan passe en priorité basse, puis l'onglet de fond le plus gourmand est mis en veille.</p>
+  </section>
+  <section class="glass card rise" style="animation-delay:.1s">
+    <div class="set" style="padding:0 0 10px;border:0"><div><h3>Réseau</h3><p id="netNow">Pratique pendant un téléchargement de jeu.</p></div><button class="switch" role="switch" data-key="netLimitOn" aria-label="Limiteur de réseau"></button></div>
+    <label class="range"><span style="flex:1">Maximum</span><input type="range" data-key="netLimitMbps" min="1" max="200" step="1"><output></output></label>
+  </section>
+</main>
+<script src="common.js"></script>
+<script src="limits.js"></script>
+</body>
+</html>

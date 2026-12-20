@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: goynav:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Paramètres</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark anim-subtle">
+<div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<div class="grain" aria-hidden="true"></div>
+<main class="page">
+  <h1 class="rise">Paramètres</h1>
+  <p class="sub rise" style="animation-delay:.04s">Tout s'applique tout de suite, pas besoin de redémarrer.</p>
+  <nav class="nav rise" style="animation-delay:.06s" aria-label="Pages de GoyNav">
+    <a href="goynav://settings/" class="on">Paramètres</a><a href="goynav://passwords/">Mots de passe</a><a href="goynav://bookmarks/">Favoris</a>
+    <a href="goynav://history/">Historique</a><a href="goynav://downloads/">Téléchargements</a><a href="goynav://import/">Importer</a>
+  </nav>
+
+  <h2 class="day rise" style="animation-delay:.08s">Apparence</h2>
+  <section class="panel glass rise" style="animation-delay:.1s;padding:0">
+    <div class="set">
+      <div><h3>Thème</h3><p>Verre sombre ou verre clair.</p></div>
+      <div class="seg" data-key="theme"><button data-v="dark">Sombre</button><button data-v="light">Clair</button></div>
+    </div>
+    <div class="set">
+      <div><h3>Couleur d'accent</h3><p>Boutons, lueurs, barres de progression et fond animé.</p></div>
+      <div class="swatches" id="swatches">
+        <label class="sr" for="customColor">Couleur personnalisée</label>
+        <input type="color" class="colorpick" id="customColor" title="Couleur personnalisée">
+      </div>
+    </div>
+    <div class="set">
+      <div><h3>Animations</h3><p>Discrètes : transitions douces. Spectaculaires : fond animé, lueurs, effets 3D (un peu plus gourmand).</p></div>
+      <div class="seg" data-key="anim"><button data-v="subtle">Discrètes</button><button data-v="spectacular">Spectaculaires</button></div>
+    </div>
+    <div class="set">
+      <div><h3>Fond d'écran de l'accueil</h3><p id="wallState">Aucun : le fond animé est utilisé.</p></div>
+      <div class="row"><button class="btn" id="wallPick">Choisir une image</button><button class="btn danger" id="wallClear">Retirer</button></div>
+    </div>
+    <div class="set" id="wallOpts">
+      <div><h3>Réglages du fond</h3><p>Flou et assombrissement pour garder le texte lisible.</p></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label class="range">Flou <input type="range" min="0" max="20" step="1" data-key="wallpaperBlur"><output></output></label>
+        <label class="range">Assombrir <input type="range" min="0" max="80" step="5" data-key="wallpaperDim"><output></output></label>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="day rise" style="animation-delay:.12s">Sons</h2>
+  <section class="panel glass rise" style="animation-delay:.14s;padding:0">
+    <div class="set">
+      <div><h3>Sons d'interface</h3><p>Petits sons façon GX : clics, onglets, téléchargements, mode jeu. Coupés en mode jeu.</p></div>
+      <button class="switch" role="switch" data-key="sounds" aria-label="Sons d'interface"></button>
+    </div>
+    <div class="set">
+      <div><h3>Volume</h3></div>
+      <label class="range"><span class="sr">Volume</span><input type="range" min="0" max="1" step="0.05" data-key="soundVolume"><output></output></label>
+    </div>
+  </section>
+
+  <h2 class="day rise" style="animation-delay:.16s">Navigation</h2>
+  <section class="panel glass rise" style="animation-delay:.18s;padding:0">
+    <div class="set">
+      <div><h3>Moteur de recherche</h3><p>Utilisé dans la barre d'adresse.</p></div>
+      <div class="seg" data-key="search"><button data-v="google">Google</button><button data-v="duckduckgo">DuckDuckGo</button><button data-v="bing">Bing</button></div>
+    </div>
+    <div class="set">
+      <div><h3>Rouvrir mes onglets au démarrage</h3><p>Retrouve tes catégories et tes onglets comme tu les as laissés (ils se chargent quand tu cliques dessus).</p></div>
+      <button class="switch" role="switch" data-key="restoreSession" aria-label="Rouvrir mes onglets au démarrage"></button>
+    </div>
+    <div class="set">
+      <div><h3>Barre latérale</h3><p>Instagram, Facebook, YouTube, WhatsApp, limiteurs et onglets gourmands.</p></div>
+      <button class="switch" role="switch" data-key="sidebar" aria-label="Barre latérale"></button>
+    </div>
+    <div class="set">
+      <div><h3>Rester connecté aux réseaux</h3><p>Rouvre en arrière-plan les panneaux utilisés (WhatsApp…) au démarrage, pour recevoir les notifications et les pastilles.</p></div>
+      <button class="switch" role="switch" data-key="keepPanels" aria-label="Rester connecté aux réseaux"></button>
+    </div>
+    <div class="set">
+      <div><h3>Lecteur flottant automatique</h3><p>Quand tu changes d'onglet pendant une vidéo, elle continue dans une petite fenêtre. Sinon : bouton dans la barre ou Ctrl+Maj+P.</p></div>
+      <button class="switch" role="switch" data-key="autoPip" aria-label="Lecteur flottant automatique"></button>
+    </div>
+    <div class="set">
+      <div><h3>Navigateur par défaut</h3><p id="defState">…</p></div>
+      <button class="btn primary" id="makeDefault">Choisir GoyNav</button>
+    </div>
+  </section>
+
+  <h2 class="day rise" style="animation-delay:.2s">Vitesse</h2>
+  <section class="panel glass rise" style="animation-delay:.22s;padding:0">
+    <div class="set">
+      <div><h3>Bloqueur de pubs et traqueurs</h3><p>Les pages chargent plus vite et tu es moins pisté. <span id="blockedCount"></span></p></div>
+      <button class="switch" role="switch" data-key="adblock" aria-label="Bloqueur de pubs et traqueurs"></button>
+    </div>
+    <div class="set">
+      <div><h3>Mise en veille des onglets</h3><p>Les onglets inactifs (sans son) sont mis en veille pour libérer la mémoire.</p></div>
+      <div class="seg" data-key="sleepMinutes"><button data-v="2">2 min</button><button data-v="5">5 min</button><button data-v="15">15 min</button><button data-v="0">Jamais</button></div>
+    </div>
+    <div class="set">
+      <div><h3>Mode jeu</h3><p>Veille des onglets de fond, priorité basse, animations et sons coupés, limiteurs automatiques.</p></div>
+      <button class="switch" role="switch" data-key="gameMode" aria-label="Mode jeu"></button>
+    </div>
+    <div class="set">
+      <div><h3>Limiteurs RAM, processeur et réseau</h3><p>Fixe toi-même le maximum que GoyNav a le droit d'utiliser.</p></div>
+      <a class="btn" href="goynav://limits/" style="display:flex;align-items:center;text-decoration:none;color:var(--text)">Ouvrir les limiteurs</a>
+    </div>
+  </section>
+
+  <h2 class="day rise" style="animation-delay:.24s">Mots de passe</h2>
+  <section class="panel glass rise" style="animation-delay:.26s;padding:0">
+    <div class="set">
+      <div><h3>Proposer d'enregistrer les mots de passe</h3><p>Chiffrés avec ton compte Windows. Remplissage en un clic sur les sites.</p></div>
+      <button class="switch" role="switch" data-key="passwordSave" aria-label="Proposer d'enregistrer les mots de passe"></button>
+    </div>
+  </section>
+
+  <h2 class="day rise" style="animation-delay:.28s">Mises à jour</h2>
+  <section class="panel glass rise" style="animation-delay:.3s;padding:0">
+    <div class="set">
+      <div><h3>GoyNav <span id="version"></span></h3><p id="updState" class="status">…</p><div class="prog" id="updProg" hidden><i></i></div></div>
+      <div class="row"><button class="btn" id="updCheck">Vérifier</button><button class="btn primary" id="updInstall" hidden>Redémarrer et installer</button></div>
+    </div>
+    <div class="set">
+      <div><h3>Mises à jour automatiques</h3><p>Télécharge les nouvelles versions en arrière-plan et les installe quand tu fermes GoyNav.</p></div>
+      <button class="switch" role="switch" data-key="autoUpdate" aria-label="Mises à jour automatiques"></button>
+    </div>
+    <div class="set">
+      <div><h3>Pseudo GitHub</h3><p>Les versions sont cherchées dans le dépôt github.com/<b id="ghUserTxt">…</b>/goynav</p></div>
+      <label class="field inline"><span class="sr">Pseudo GitHub</span><input class="input" id="ghUser" spellcheck="false" placeholder="ton-pseudo"></label>
+    </div>
+  </section>
+
+  <h2 class="day rise" style="animation-delay:.32s">Raccourcis clavier</h2>
+  <section class="panel glass rise" style="animation-delay:.34s">
+    <div class="keys">
+      <span><kbd>Ctrl</kbd> <kbd>T</kbd> <b>Nouvel onglet</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>Maj</kbd> <kbd>T</kbd> <b>Rouvrir l'onglet fermé</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>W</kbd> <b>Fermer l'onglet</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>Tab</kbd> <b>Onglet suivant</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>L</kbd> <b>Barre d'adresse</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>D</kbd> <b>Ajouter aux favoris</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>H</kbd> <b>Historique</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>J</kbd> <b>Téléchargements</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>Maj</kbd> <kbd>G</kbd> <b>Mode jeu</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>Maj</kbd> <kbd>P</kbd> <b>Lecteur flottant</b></span>
+      <span><kbd>F5</kbd> <b>Recharger</b> · <kbd>F11</kbd> <b>Plein écran</b></span>
+      <span><kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>-</kbd> <b>Zoom</b></span>
+    </div>
+  </section>
+</main>
+<script src="common.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

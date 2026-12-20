@@ -1,0 +1,84 @@
+name: Publier une version
+
+# Se lance quand une étiquette de version (ex. v0.3.4) est envoyée sur GitHub
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (ex. 0.3.4)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  ELECTRON_VERSION: '45.8.2'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Numéro de version
+        id: v
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          node -e "const f='app/package.json';const p=require('./'+f);p.version='$V';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+
+      - name: Récupérer Electron pour Windows
+        shell: bash
+        run: |
+          curl -sSL -o electron.zip "https://github.com/electron/electron/releases/download/v${ELECTRON_VERSION}/electron-v${ELECTRON_VERSION}-win32-x64.zip"
+          mkdir -p build/GoyNav
+          7z x -y -obuild/GoyNav electron.zip > /dev/null
+          mv build/GoyNav/electron.exe build/GoyNav/GoyNav.exe
+          rm -f build/GoyNav/resources/default_app.asar
+          cd build/GoyNav/locales && ls | grep -v -E '^(fr|en-US|en-GB)\.pak$' | xargs rm -f
+
+      - name: Assembler GoyNav
+        shell: bash
+        run: |
+          mkdir -p build/GoyNav/resources/app
+          cp -r app/* build/GoyNav/resources/app/
+          cd build/GoyNav/resources/app
+          npm ci --omit=dev --no-audit --no-fund
+          rm -rf node_modules/electron/dist
+          cd node_modules/sql.js/dist && ls | grep -v -E '^sql-wasm\.(js|wasm)$' | xargs rm -rf
+
+      - name: Icône et version de GoyNav.exe
+        shell: bash
+        run: |
+          cd tools && npm install --no-audit --no-fund && cd ..
+          node tools/seticon.js build/GoyNav/GoyNav.exe installer/icon.ico "${{ steps.v.outputs.version }}"
+
+      - name: Construire l'installateur
+        shell: pwsh
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress | Out-Null }
+          New-Item -ItemType Directory -Force installer\out | Out-Null
+          & $nsis /V2 "/DVERSION=${{ steps.v.outputs.version }}" installer\goynav.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $f = "installer\out\GoyNav-Setup-${{ steps.v.outputs.version }}.exe"
+          $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+          "$h  GoyNav-Setup-${{ steps.v.outputs.version }}.exe" | Out-File -Encoding ascii -NoNewline "$f.sha256"
+
+      - name: Publier la release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: GoyNav ${{ steps.v.outputs.version }}
+          make_latest: true
+          body_path: NOTES.md
+          files: |
+            installer/out/GoyNav-Setup-${{ steps.v.outputs.version }}.exe
+            installer/out/GoyNav-Setup-${{ steps.v.outputs.version }}.exe.sha256

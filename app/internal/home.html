@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: goynav:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Nouvel onglet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark anim-subtle">
+<div class="wall" id="wall" aria-hidden="true"></div><div class="walldim" id="walldim" aria-hidden="true"></div>
+<div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<div class="grain" aria-hidden="true"></div>
+<main class="home">
+  <div class="clock rise" id="clock"></div>
+  <h1 class="brand rise" style="animation-delay:.04s">GoyNav</h1>
+
+  <form class="search glass rise" id="search" style="animation-delay:.08s" autocomplete="off">
+    <svg viewBox="0 0 24 24" style="color:var(--accent)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <label for="q" class="sr">Rechercher sur le web</label>
+    <input id="q" placeholder="Rechercher sur le web ou saisir une adresse" autofocus>
+    <button class="go" type="submit">Go</button>
+  </form>
+
+  <button class="gamebtn glass rise" id="game" style="animation-delay:.12s" aria-pressed="false">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14.5 14h-5l-1.2 1.6A3.5 3.5 0 0 1 2 13.5V12a4 4 0 0 1 4-4z"/><path d="M7 11v3M5.5 12.5h3"/></svg></span>
+    <span><span id="gameTitle">Mode jeu</span><small id="gameSub">Libère la RAM et le processeur pour tes jeux</small></span>
+  </button>
+
+  <div class="tiles" id="tiles" aria-label="Favoris"></div>
+
+  <div class="stats rise" style="animation-delay:.3s">
+    <div class="stat glass"><span class="dot"></span><span id="sBlocked">0 pubs et traqueurs bloqués</span></div>
+    <div class="stat glass"><span class="dot b"></span><span id="sSleep">0 onglet en veille</span></div>
+    <div class="stat glass"><span class="dot c"></span><span id="sMem">Mémoire : …</span></div>
+  </div>
+</main>
+
+<div class="addform" id="addform" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <form class="card glass" id="addCard">
+    <h2 id="addTitle" style="margin:0;font-size:18px">Ajouter un raccourci</h2>
+    <label class="field">Nom<input id="aName" placeholder="Ex. YouTube"></label>
+    <label class="field">Adresse<input id="aUrl" placeholder="youtube.com" required></label>
+    <div class="row"><button type="button" class="btn" id="aCancel">Annuler</button><button class="btn primary" type="submit">Ajouter</button></div>
+  </form>
+</div>
+<script src="common.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

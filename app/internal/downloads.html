@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: goynav:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Téléchargements</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark anim-subtle">
+<div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<main class="page">
+  <h1 class="rise">Téléchargements</h1>
+  <p class="sub rise" style="animation-delay:.04s">Enregistrés automatiquement dans ton dossier Téléchargements. Raccourci : <kbd>Ctrl</kbd> + <kbd>J</kbd></p>
+  <nav class="nav rise" style="animation-delay:.06s" aria-label="Pages de GoyNav">
+    <a href="goynav://settings/">Paramètres</a><a href="goynav://passwords/">Mots de passe</a><a href="goynav://bookmarks/">Favoris</a><a href="goynav://history/">Historique</a><a href="goynav://downloads/" class="on">Téléchargements</a><a href="goynav://import/">Importer</a>
+  </nav>
+  <div class="tools rise" style="animation-delay:.08s">
+    <button class="btn glass" id="folder">Ouvrir le dossier</button>
+    <button class="btn glass danger" id="clear">Vider la liste</button>
+  </div>
+  <div class="panel glass rise" style="animation-delay:.12s" id="list"></div>
+</main>
+<script src="common.js"></script>
+<script src="downloads.js"></script>
+</body>
+</html>

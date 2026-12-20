@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: goynav:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Favoris</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark anim-subtle">
+<div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<main class="page">
+  <h1 class="rise">Favoris</h1>
+  <p class="sub rise" style="animation-delay:.04s">L'épingle affiche un favori sur la page d'accueil. Raccourci : <kbd>Ctrl</kbd> + <kbd>D</kbd></p>
+  <nav class="nav rise" style="animation-delay:.06s" aria-label="Pages de GoyNav">
+    <a href="goynav://settings/">Paramètres</a><a href="goynav://passwords/">Mots de passe</a><a href="goynav://bookmarks/" class="on">Favoris</a><a href="goynav://history/">Historique</a><a href="goynav://downloads/">Téléchargements</a><a href="goynav://import/">Importer</a>
+  </nav>
+  <div class="tools rise" style="animation-delay:.08s">
+    <div class="search glass"><svg viewBox="0 0 24 24" style="color:var(--accent)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <label for="f" class="sr">Chercher dans les favoris</label><input id="f" placeholder="Chercher dans les favoris"></div>
+  </div>
+  <div class="panel glass rise" style="animation-delay:.12s" id="list"></div>
+</main>
+<script src="common.js"></script>
+<script src="bookmarks.js"></script>
+</body>
+</html>

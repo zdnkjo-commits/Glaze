@@ -1,0 +1,13 @@
+{
+  "name": "goynav",
+  "productName": "GoyNav",
+  "version": "0.3.3",
+  "description": "GoyNav — navigateur rapide et glassy",
+  "main": "main.js",
+  "author": "Jordan Portilla",
+  "license": "MIT",
+  "dependencies": {
+    "@ghostery/adblocker-electron": "2.20.3",
+    "sql.js": "^1.17.0"
+  }
+}

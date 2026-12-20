@@ -1,0 +1,36 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+const send = (ch) => (...a) => ipcRenderer.send(ch, ...a);
+contextBridge.exposeInMainWorld('aero', {
+  onState: (fn) => ipcRenderer.on('state', (e, s) => fn(s)),
+  onFocusAddress: (fn) => ipcRenderer.on('focus-address', () => fn()),
+  newTab: send('ui:new-tab'),
+  activate: send('ui:activate'),
+  close: send('ui:close'),
+  navigate: send('ui:navigate'),
+  back: send('ui:back'),
+  forward: send('ui:forward'),
+  reload: send('ui:reload'),
+  home: send('ui:home'),
+  bookmark: send('ui:bookmark'),
+  open: send('ui:open'),
+  game: send('ui:game'),
+  reorder: send('ui:reorder'),
+  panel: send('ui:panel'),
+  pip: send('ui:pip'),
+  catSelect: send('ui:cat-select'),
+  catAdd: () => ipcRenderer.invoke('ui:cat-add'),
+  catRename: send('ui:cat-rename'),
+  catDelete: send('ui:cat-delete'),
+  tabMove: send('ui:tab-move'),
+  tabMenu: send('ui:tab-menu'),
+  onRenameCat: (fn) => ipcRenderer.on('rename-cat', (e, id) => fn(id)),
+  notice: send('ui:notice'),
+  panelClose: send('ui:panel-close'),
+  panelReload: send('ui:panel-reload'),
+  panelHome: send('ui:panel-home'),
+  panelPopout: send('ui:panel-popout'),
+  min: send('win:min'),
+  max: send('win:max'),
+  quit: send('win:close')
+});

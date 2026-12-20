@@ -1,0 +1,89 @@
+'use strict';
+// Téléchargements : enregistrement automatique dans "Téléchargements", progression, page goynav://downloads
+const { app, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+module.exports = (ctx) => {
+  let list = [];        // { id, filename, path, url, total, received, state, start, end, speed, paused }
+  const items = new Map();
+  let seq = 1;
+  let completedCount = 0;
+
+  function persist() { ctx.writeJSON('downloads.json', list.filter(d => d.state !== 'progressing').slice(0, 200)); }
+
+  function uniquePath(dir, name) {
+    const safe = (name || 'fichier').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 180) || 'fichier';
+    let p = path.join(dir, safe);
+    const ext = path.extname(safe), base = safe.slice(0, safe.length - ext.length);
+    let i = 1;
+    while (fs.existsSync(p) || list.some(d => d.path === p && d.state === 'progressing')) p = path.join(dir, `${base} (${i++})${ext}`);
+    return p;
+  }
+
+  function setup(ses) {
+    list = ctx.readJSON('downloads.json', []).map(d => ({ ...d, state: d.state === 'progressing' ? 'interrupted' : d.state }));
+    seq = list.reduce((m, d) => Math.max(m, d.id), 0) + 1;
+    ses.on('will-download', (e, item, wc) => {
+      if (ctx.closeEmptyTab) setTimeout(() => ctx.closeEmptyTab(wc), 50);
+      const id = seq++;
+      const savePath = uniquePath(app.getPath('downloads'), item.getFilename());
+      item.setSavePath(savePath);
+      const d = { id, filename: path.basename(savePath), path: savePath, url: item.getURL(), total: item.getTotalBytes(), received: 0, state: 'progressing', start: Date.now(), speed: 0, paused: false };
+      list.unshift(d);
+      items.set(id, item);
+      let lastBytes = 0, lastT = Date.now();
+      item.on('updated', (ev, state) => {
+        d.received = item.getReceivedBytes();
+        d.total = item.getTotalBytes();
+        d.paused = item.isPaused();
+        const now = Date.now();
+        if (now - lastT >= 500) { d.speed = Math.max(0, (d.received - lastBytes) / ((now - lastT) / 1000)); lastBytes = d.received; lastT = now; }
+        if (state === 'interrupted') d.state = 'interrupted';
+        ctx.pushState(); ctx.broadcastInternal();
+      });
+      item.once('done', (ev, state) => {
+        d.state = state; // completed | cancelled | interrupted
+        d.end = Date.now();
+        d.received = item.getReceivedBytes();
+        items.delete(id);
+        if (state === 'completed') {
+          completedCount++;
+          if (ctx.win && !ctx.win.isFocused()) ctx.win.flashFrame(true);
+          ctx.addNotice({
+            key: 'dl', icon: 'download', text: `${d.filename} est téléchargé`, timeout: 9000,
+            actions: [{ id: 'open', label: 'Ouvrir', primary: true }, { id: 'folder', label: 'Afficher' }],
+            onAction: (a) => { if (a === 'open') shell.openPath(d.path); else shell.showItemInFolder(d.path); }
+          });
+        }
+        persist(); ctx.pushState(); ctx.broadcastInternal();
+      });
+      ctx.pushState(); ctx.broadcastInternal();
+    });
+  }
+
+  function summary() {
+    const active = list.filter(d => d.state === 'progressing');
+    const total = active.reduce((s, d) => s + (d.total || 0), 0);
+    const rec = active.reduce((s, d) => s + d.received, 0);
+    return { active: active.length, progress: total ? rec / total : (active.length ? -1 : 0), completed: completedCount, any: list.length > 0 };
+  }
+
+  function registerIpc(ipcMain) {
+    const guard = (fn) => (e, ...a) => (ctx.isInternal(e) ? fn(...a) : null);
+    ipcMain.handle('in:dl-list', guard(() => list.map(d => ({ ...d, exists: d.state === 'completed' ? fs.existsSync(d.path) : true }))));
+    ipcMain.handle('in:dl-open', guard((id) => { const d = list.find(x => x.id === id); if (d) shell.openPath(d.path); }));
+    ipcMain.handle('in:dl-show', guard((id) => { const d = list.find(x => x.id === id); if (d) shell.showItemInFolder(d.path); }));
+    ipcMain.handle('in:dl-folder', guard(() => shell.openPath(app.getPath('downloads'))));
+    ipcMain.handle('in:dl-cancel', guard((id) => { const it = items.get(id); if (it) it.cancel(); }));
+    ipcMain.handle('in:dl-pause', guard((id) => { const it = items.get(id); if (it) { it.isPaused() ? it.resume() : it.pause(); } }));
+    ipcMain.handle('in:dl-retry', guard((id) => {
+      const d = list.find(x => x.id === id);
+      if (d && ctx.win) { list = list.filter(x => x.id !== id); ctx.win.webContents.downloadURL(d.url); }
+    }));
+    ipcMain.handle('in:dl-remove', guard((id) => { list = list.filter(x => x.id !== id || x.state === 'progressing'); persist(); ctx.pushState(); }));
+    ipcMain.handle('in:dl-clear', guard(() => { list = list.filter(x => x.state === 'progressing'); persist(); ctx.pushState(); }));
+  }
+
+  return { setup, summary, registerIpc };
+};

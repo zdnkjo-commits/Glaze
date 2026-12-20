@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>GoyNav</title>
+<style>
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+body.theme-dark{--card:rgba(16,26,62,.92);--stroke:rgba(255,255,255,.16);--text:#eef3ff;--muted:#a9b6d6;--btn:rgba(255,255,255,.08);--btnh:rgba(255,255,255,.16);--shade:rgba(3,6,20,.55)}
+body.theme-light{--card:rgba(250,252,255,.94);--stroke:rgba(110,140,200,.3);--text:#15233c;--muted:#4d6080;--btn:rgba(20,40,90,.06);--btnh:rgba(20,40,90,.12);--shade:rgba(20,30,60,.32)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:500 14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--text);user-select:none}
+.shade{position:fixed;inset:0;background:var(--shade);opacity:0;transition:opacity .2s}
+.wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{position:relative;width:min(500px,100%);border-radius:24px;padding:26px 24px 20px;background:var(--card);border:1px solid var(--stroke);
+  box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 30px 80px -20px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.05);backdrop-filter:blur(30px) saturate(1.6);
+  opacity:0;transform:translateY(14px) scale(.94);transition:opacity .22s var(--ease),transform .35s var(--spring);overflow:hidden}
+.card::before{content:"";position:absolute;inset:-40% -20% auto;height:220px;background:radial-gradient(closest-side,var(--c),transparent);opacity:.28;pointer-events:none}
+body.open .shade{opacity:1} body.open .card{opacity:1;transform:none}
+body.closing .card{opacity:0;transform:scale(.96);transition-duration:.15s} body.closing .shade{opacity:0}
+.ic{position:relative;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;
+  background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#fff 0%));color:#fff;box-shadow:0 10px 30px -8px var(--c)}
+.ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.anim-spectacular.open .ic{animation:wob .7s var(--spring) .1s}
+@keyframes wob{30%{transform:rotate(-10deg) scale(1.08)}60%{transform:rotate(6deg)}}
+h1{position:relative;margin:0 0 6px;font:800 20px/1.25 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;word-break:break-word}
+p{position:relative;margin:0;color:var(--muted)}
+.sel{position:relative;margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.sel span{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--stroke);background:var(--btn);color:var(--text);font:600 13px inherit;font-family:inherit;cursor:pointer;transition:background .15s,transform .2s var(--spring)}
+.opt i{width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.opt:hover{background:var(--btnh)}
+.opt[aria-checked="true"]{border-color:var(--oc);box-shadow:0 0 0 2px color-mix(in srgb,var(--oc) 45%,transparent);transform:scale(1.03)}
+.btns{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:22px}
+button.b{height:40px;padding:0 18px;border-radius:13px;border:1px solid var(--stroke);background:var(--btn);color:var(--text);font:700 13.5px inherit;font-family:inherit;cursor:pointer;transition:background .15s,transform .2s var(--spring),box-shadow .2s}
+button.b:hover{background:var(--btnh);transform:translateY(-1px)}
+button.b:active{transform:scale(.96)}
+button.b.primary{background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 60%,#47d7ff));color:#fff;border-color:transparent;box-shadow:0 8px 22px -10px var(--a)}
+button.b.danger{background:linear-gradient(135deg,#ff4d66,#ff7a59);color:#fff;border-color:transparent;box-shadow:0 8px 22px -10px #ff4d66}
+button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.card,.shade{transition:none}body.anim-spectacular.open .ic{animation:none}}
+</style>
+</head>
+<body class="theme-dark">
+<div class="shade" id="shade"></div>
+<div class="wrap" id="wrap">
+  <div class="card" role="alertdialog" aria-modal="true" aria-labelledby="t" aria-describedby="m">
+    <div class="ic" id="ic" aria-hidden="true"></div>
+    <h1 id="t"></h1>
+    <p id="m"></p>
+    <div class="sel" id="sel" hidden><span id="selLabel"></span><div class="opts" id="opts" role="radiogroup"></div></div>
+    <div class="btns" id="btns"></div>
+  </div>
+</div>
+<script src="dialog.js"></script>
+</body>
+</html>
