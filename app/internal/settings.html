@@ -5,17 +5,34 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: goynav:; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <title>Paramètres</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.fp{display:inline-flex;align-items:center;gap:10px;height:36px;padding:0 16px 0 8px;border-radius:18px;margin-bottom:14px;background:var(--glass);border:1px solid var(--stroke);font-weight:800;font-size:14px;letter-spacing:.02em}
+.fp .flag{width:36px;height:18px;border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+</style>
 </head>
 <body class="theme-dark anim-subtle">
 <div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
 <div class="grain" aria-hidden="true"></div>
 <main class="page">
+  <div class="fp rise" role="note" aria-label="Free Palestine">
+    <svg viewBox="0 0 30 15" class="flag" role="img" aria-label="Drapeau de la Palestine">
+      <rect width="30" height="5" fill="#000"/><rect y="5" width="30" height="5" fill="#fff"/><rect y="10" width="30" height="5" fill="#009736"/>
+      <path d="M0 0 L12 7.5 L0 15 Z" fill="#ee2a35"/>
+    </svg>
+    <span>Free Palestine</span>
+  </div>
   <h1 class="rise">Paramètres</h1>
   <p class="sub rise" style="animation-delay:.04s">Tout s'applique tout de suite, pas besoin de redémarrer.</p>
   <nav class="nav rise" style="animation-delay:.06s" aria-label="Pages de GoyNav">
     <a href="goynav://settings/" class="on">Paramètres</a><a href="goynav://stats/">Statistiques</a><a href="goynav://passwords/">Mots de passe</a><a href="goynav://bookmarks/">Favoris</a><a href="goynav://history/">Historique</a><a href="goynav://downloads/">Téléchargements</a><a href="goynav://import/">Importer</a>
   </nav>
 
+  <section class="panel glass rise" style="animation-delay:.07s;padding:0;margin-bottom:6px">
+    <div class="set">
+      <div><h3>Présentation de GoyNav</h3><p>La petite animation qui montre toutes les fonctions du navigateur.</p></div>
+      <button class="btn primary" id="replayWelcome">▶ Revoir la présentation</button>
+    </div>
+  </section>
   <h2 class="day rise" style="animation-delay:.08s">Apparence</h2>
   <section class="panel glass rise" style="animation-delay:.1s;padding:0">
     <div class="set">

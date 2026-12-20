@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Bienvenue dans GoyNav</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body class="theme-dark anim-spectacular">
+<div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<div class="grain" aria-hidden="true"></div>
+
+<main class="stage" aria-live="polite">
+  <!-- 0 · Logo -->
+  <section class="scene" data-s="0">
+    <div class="logo-wrap">
+      <svg class="orb" viewBox="0 0 120 120" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs>
+        <circle class="ring" cx="60" cy="60" r="44" />
+        <path class="arc a1" d="M18 70c26-9 58-9 84 0" />
+        <path class="arc a2" d="M22 46c24 8 52 8 76 0" />
+      </svg>
+      <h1 class="brand-big">GoyNav</h1>
+      <p class="tag">Le navigateur rapide et glassy</p>
+    </div>
+  </section>
+
+  <!-- 1 · Catégories -->
+  <section class="scene" data-s="1">
+    <h2 class="title"><span class="ico">🗂️</span> Range tes onglets en <b>catégories</b></h2>
+    <div class="mock win">
+      <div class="cats"><i class="cat c1">Général</i><i class="cat c2 on">Divertissement</i><i class="cat c3">Jeux</i></div>
+      <div class="tabs"><i class="tab t1">YouTube</i><i class="tab t2">Twitch</i><i class="tab t3">Netflix</i></div>
+      <div class="page"><div class="tile-row"><i></i><i></i><i></i><i></i></div></div>
+    </div>
+  </section>
+
+  <!-- 2 · Ctrl+K -->
+  <section class="scene" data-s="2">
+    <h2 class="title"><span class="ico">⚡</span> <kbd>Ctrl</kbd> + <kbd>K</kbd> : tout retrouver en une frappe</h2>
+    <div class="mock pal">
+      <div class="pin"><span class="bolt">⚡</span><span class="typed" id="typed"></span><span class="caret"></span></div>
+      <div class="res r1"><i class="dot" style="background:#ff4d4d"></i>YouTube <em>onglet ouvert</em></div>
+      <div class="res r2"><i class="dot" style="background:#9b7bff"></i>Mode jeu <em>action</em></div>
+      <div class="res r3"><i class="dot" style="background:#47d7ff"></i>youtube.com/@goynav <em>historique</em></div>
+    </div>
+  </section>
+
+  <!-- 3 · Écran partagé + aperçu -->
+  <section class="scene" data-s="3">
+    <h2 class="title"><span class="ico">🪟</span> <b>Écran partagé</b> et <b>aperçu</b> des liens</h2>
+    <div class="mock win split">
+      <div class="pane left"><i></i><i></i><i></i></div>
+      <div class="pane right"><i></i><i></i><i></i></div>
+      <div class="peek">Aperçu</div>
+    </div>
+  </section>
+
+  <!-- 4 · Lecture -->
+  <section class="scene" data-s="4">
+    <h2 class="title"><span class="ico">📖</span> <b>Mode lecture</b> qui te lit l'article</h2>
+    <div class="mock reader">
+      <div class="rh"></div>
+      <i class="ln l1"></i><i class="ln l2 hl"></i><i class="ln l3"></i><i class="ln l4"></i>
+      <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <!-- 5 · Bloqueur -->
+  <section class="scene" data-s="5">
+    <h2 class="title"><span class="ico">🛡️</span> Pubs, traqueurs et cookies <b>bloqués</b></h2>
+    <div class="shield-wrap">
+      <svg class="shield" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path class="check" d="M9 12l2 2 4-4"/></svg>
+      <div class="count"><b id="count">0</b><span>pubs bloquées</span></div>
+      <i class="ad a1">PUB</i><i class="ad a2">🍪 Cookies ?</i><i class="ad a3">PUB</i>
+    </div>
+  </section>
+
+  <!-- 6 · Mode jeu & barre latérale -->
+  <section class="scene" data-s="6">
+    <h2 class="title"><span class="ico">🎮</span> <b>Mode jeu</b>, limiteurs et réseaux à portée de clic</h2>
+    <div class="game">
+      <div class="side"><i style="--c:#e1306c">IG</i><i style="--c:#1877f2">FB</i><i style="--c:#ff0000">YT</i><i style="--c:#25d366">WA</i><i style="--c:var(--accent)">📝</i></div>
+      <div class="gauge"><svg viewBox="0 0 120 70" aria-hidden="true"><path class="track" d="M10 65a50 50 0 0 1 100 0"/><path class="fill" d="M10 65a50 50 0 0 1 100 0"/></svg><b>RAM libérée</b></div>
+      <div class="gbtn">🎮 Mode jeu activé</div>
+    </div>
+  </section>
+
+  <!-- 7 · Fin -->
+  <section class="scene" data-s="7">
+    <div class="end">
+      <h1 class="brand-big small">C'est parti&nbsp;!</h1>
+      <p class="tag">Astuce : <kbd>Ctrl</kbd> + <kbd>K</kbd> pour tout retrouver. Tu peux revoir cette présentation dans les Paramètres.</p>
+      <button class="go" id="go">Commencer</button>
+    </div>
+  </section>
+</main>
+
+<div class="hud">
+  <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+  <button class="skip" id="skip">Passer</button>
+</div>
+<script src="common.js"></script>
+<script src="welcome.js"></script>
+</body>
+</html>

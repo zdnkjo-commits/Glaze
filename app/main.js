@@ -43,7 +43,8 @@ const DEFAULT_SETTINGS = {
   keepPanels: true,         // reconnecte WhatsApp & co au démarrage
   adblock: true,
   hideCookies: true,
-  mouseGestures: true,       // masque les bandeaux de cookies
+  mouseGestures: true,
+  seenWelcome: false,       // masque les bandeaux de cookies
   adblockAllow: ['pinterest.com', 'pinterest.fr'], // sites où le bloqueur est coupé
   winBounds: null,
   search: 'google',
@@ -183,6 +184,7 @@ function createWindow() {
     for (const u of (process.env.GOYNAV_OPEN || '').split(',').filter(Boolean)) createTab(u, true);
     if (process.env.GOYNAV_PANEL) setTimeout(() => togglePanel(process.env.GOYNAV_PANEL), 1500);
     restorePanels();
+    if (!settings.seenWelcome || process.env.GOYNAV_WELCOME) setTimeout(() => openWelcome(), 700);
     if (process.env.GOYNAV_FIND) setTimeout(() => { win.webContents.send('find-open'); setTimeout(() => { const t = activeTab(); t.view.webContents.findInPage(process.env.GOYNAV_FIND); }, 500); }, 3500);
     if (process.env.GOYNAV_READER) setTimeout(() => readerMode(), 3500);
     if (process.env.GOYNAV_SHOT) setTimeout(() => screenshot(), 3500);
@@ -252,6 +254,7 @@ function layout() {
     if (peek.view) { win.contentView.addChildView(peek.view); const pw = Math.min(1100, Math.round(w * 0.82)), ph = Math.round(h * 0.8); peek.view.setBounds({ x: Math.round((w - pw) / 2), y: Math.round((h - ph) / 2) + 26, width: pw, height: ph - 26 }); }
   }
   if (palView) { win.contentView.addChildView(palView); palView.setBounds({ x: 0, y: 0, width: w, height: h }); }
+  if (welView) { win.contentView.addChildView(welView); welView.setBounds({ x: 0, y: 0, width: w, height: h }); }
   if (dlgView) { win.contentView.addChildView(dlgView); dlgView.setBounds({ x: 0, y: 0, width: w, height: h }); } // toujours au-dessus
 }
 function viewBg() { return settings.theme === 'dark' ? '#0e1733' : '#eef3fb'; }
@@ -642,6 +645,27 @@ function closePeek(open) {
   if (open && url) createTab(url, true);
 }
 
+// ---------- Présentation animée (premier lancement, rejouable) ----------
+let welView = null;
+function openWelcome() {
+  if (!win || welView) return;
+  const v = new WebContentsView({ webPreferences: tabWebPrefs() });
+  v.setBackgroundColor(viewBg());
+  welView = v;
+  layout();
+  v.webContents.loadURL('goynav://welcome/').catch(() => {});
+  v.webContents.once('did-finish-load', () => v.webContents.focus());
+  v.webContents.on('before-input-event', (e, input) => { if (input.type === 'keyDown' && input.key === 'Escape') { /* géré par la page */ } });
+}
+function closeWelcome() {
+  if (!welView) return;
+  try { win.contentView.removeChildView(welView); } catch {}
+  try { welView.webContents.close(); } catch {}
+  welView = null;
+  if (!settings.seenWelcome) { settings.seenWelcome = true; ctx.saveSettings(); }
+  const t = activeTab(); if (t && t.view) t.view.webContents.focus();
+}
+
 // ---------- Recherche éclair (Ctrl+K) ----------
 let palView = null;
 function openPalette() {
@@ -679,7 +703,7 @@ const PAL_ACTIONS = {
   newcat: () => { const id = addCategory(); win.webContents.send('rename-cat', id); }, sleepall: () => { for (const t of tabs) if (t.id !== activeId) sleepTab(t); pushState(); },
   theme: () => { settings.theme = settings.theme === 'dark' ? 'light' : 'dark'; nativeTheme.themeSource = settings.theme; ctx.saveSettings(); pushState(); broadcastInternal(); },
   reopen: () => reopenClosed(), pip: () => togglePip(activeTab()),
-  shot: () => screenshot(), translate: () => translatePage(), reader: () => readerMode(), pin: () => { if (activeId) togglePin(activeId); }, mute: () => { if (activeId) toggleMute(activeId); }
+  welcome: () => openWelcome(), shot: () => screenshot(), translate: () => translatePage(), reader: () => readerMode(), pin: () => { if (activeId) togglePin(activeId); }, mute: () => { if (activeId) toggleMute(activeId); }
 };
 function handleShortcutAction(a) {
   if (a === 'split') { if (split) endSplit(); else { const other = tabs.filter(x => x.cat === activeCat && x.id !== activeId).sort((p, q) => q.lastActive - p.lastActive)[0]; if (other) startSplit(other.id); } }
@@ -1385,6 +1409,8 @@ function registerIpc() {
   });
   ipcMain.handle('in:notes-get', (e) => (isInternal(e) ? readJSON('notes.json', { text: '' }) : null));
   ipcMain.handle('in:notes-set', (e, text) => { if (isInternal(e) && typeof text === 'string') writeJSON('notes.json', { text: text.slice(0, 500000), at: Date.now() }); });
+  ipcMain.handle('in:welcome-done', (e) => { if (isInternal(e)) closeWelcome(); });
+  ipcMain.handle('in:welcome-show', (e) => { if (isInternal(e)) openWelcome(); });
   ipcMain.handle('in:reader', (e, id) => (isInternal(e) ? readerCache.get(id) || null : null));
   ipcMain.handle('in:default-browser', (e) => { if (isInternal(e)) openDefaultSettings(); });
   ipcMain.handle('in:pick-wallpaper', async (e) => {

@@ -8,6 +8,7 @@ const ACTIONS = [
   ['history', 'Historique', 'Ctrl+H', ''], ['downloads', 'Téléchargements', 'Ctrl+J', ''], ['bookmarks', 'Favoris', '', 'marque-pages'],
   ['reader', 'Mode lecture (+ lecture à voix haute)', 'F9', 'lire article reader voix audio'], ['translate', 'Traduire la page en français', '', 'traduction anglais langue'],
   ['shot', 'Capture d\'écran', 'Ctrl+Maj+X', 'screenshot image photo'], ['pin', 'Épingler / détacher l\'onglet', '', 'pin fixer'], ['mute', 'Couper / remettre le son de l\'onglet', '', 'muet audio son'],
+  ['welcome', 'Revoir la présentation de GoyNav', '', 'bienvenue tuto aide découvrir animation'],
   ['passwords', 'Mots de passe', '', 'identifiants'], ['stats', 'Statistiques', '', 'temps pubs'], ['settings', 'Paramètres', '', 'réglages options']
 ];
 let D = null, items = [], sel = 0;

@@ -24,6 +24,8 @@ if (location.protocol === 'goynav:') {
     defaultBrowser: inv('in:default-browser'),
     confirm: inv('in:confirm'),
     reader: inv('in:reader'),
+    welcomeDone: inv('in:welcome-done'),
+    welcomeShow: inv('in:welcome-show'),
     notesGet: inv('in:notes-get'),
     notesSet: inv('in:notes-set'),
     stats: inv('in:stats'),
