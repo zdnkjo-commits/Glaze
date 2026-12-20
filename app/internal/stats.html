@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Statistiques</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media (max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border-radius:18px;padding:16px}
+.kpi b{display:block;font:800 28px/1.1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
+.kpi span{color:var(--muted);font-size:12.5px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px;padding:10px 4px 0}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar i{display:block;width:100%;max-width:46px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,var(--accent),var(--accent2));min-height:3px;transition:height .6s var(--spring)}
+.bar em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.bar small{font-size:11px;font-weight:700}
+.site{display:grid;grid-template-columns:22px minmax(0,1fr) 90px;align-items:center;gap:10px;padding:8px 10px;border-radius:12px}
+.site:hover{background:var(--glass-hi)}
+.site .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.site .t{text-align:right;font-weight:700;font-size:13px}
+.site .track{grid-column:2/4;height:5px;border-radius:3px;background:var(--glass-hi);overflow:hidden;margin-top:-4px}
+.site .track i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s var(--ease)}
+</style>
+</head>
+<body class="theme-dark anim-subtle">
+<div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<main class="page">
+  <h1 class="rise">Statistiques</h1>
+  <p class="sub rise" style="animation-delay:.04s">Calculées sur ton PC uniquement, rien n'est envoyé.</p>
+  <nav class="nav rise" style="animation-delay:.06s" aria-label="Pages de GoyNav">
+    <a href="goynav://settings/">Paramètres</a><a href="goynav://stats/" class="on">Statistiques</a><a href="goynav://passwords/">Mots de passe</a><a href="goynav://bookmarks/">Favoris</a><a href="goynav://history/">Historique</a><a href="goynav://downloads/">Téléchargements</a><a href="goynav://import/">Importer</a>
+  </nav>
+  <div class="tools rise" style="animation-delay:.08s;align-items:center">
+    <div class="seg" id="range"><button data-v="today">Aujourd'hui</button><button data-v="week" aria-pressed="true">7 jours</button><button data-v="month">30 jours</button></div>
+    <span style="flex:1"></span>
+    <button class="btn glass danger" id="reset">Remettre à zéro</button>
+  </div>
+  <section class="kpis rise" style="animation-delay:.1s">
+    <div class="kpi glass"><b id="kTime">…</b><span>de navigation</span></div>
+    <div class="kpi glass"><b id="kBlocked">…</b><span>pubs et traqueurs bloqués</span></div>
+    <div class="kpi glass"><b id="kSaved">…</b><span>de mémoire libérée par la veille</span></div>
+    <div class="kpi glass"><b id="kSleeps">…</b><span>onglets mis en veille</span></div>
+  </section>
+  <div class="grid2 rise" style="animation-delay:.14s">
+    <section class="panel glass card">
+      <h2 class="day" style="margin:0 0 4px">Pubs bloquées cette semaine</h2>
+      <div class="bars" id="bars"></div>
+    </section>
+    <section class="panel glass card">
+      <h2 class="day" style="margin:0 0 4px">Temps de navigation cette semaine</h2>
+      <div class="bars" id="tbars"></div>
+    </section>
+  </div>
+  <section class="panel glass card rise" style="animation-delay:.18s;margin-top:14px">
+    <h2 class="day" style="margin:0 0 8px">Sites où tu passes le plus de temps</h2>
+    <div id="sites"></div>
+  </section>
+</main>
+<script src="common.js"></script>
+<script src="stats.js"></script>
+</body>
+</html>

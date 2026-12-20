@@ -60,6 +60,10 @@ jobs:
           cd tools && npm install --no-audit --no-fund && cd ..
           node tools/seticon.js build/GoyNav/GoyNav.exe installer/icon.ico "${{ steps.v.outputs.version }}"
 
+      - name: Archive app.asar + verrouillage de l'exécutable
+        shell: bash
+        run: node tools/pack.js build/GoyNav
+
       - name: Construire l'installateur
         shell: pwsh
         run: |

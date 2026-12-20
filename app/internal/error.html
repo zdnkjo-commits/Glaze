@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Page inaccessible</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark anim-subtle">
+<div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<main class="page" style="display:flex;flex-direction:column;align-items:flex-start;padding-top:14vh;max-width:640px">
+  <div class="rise" style="width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;margin-bottom:20px">
+    <svg viewBox="0 0 24 24" style="width:30px;height:30px" id="ico"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>
+  </div>
+  <h1 class="rise" id="title" style="animation-delay:.04s">Ce site est inaccessible</h1>
+  <p class="sub rise" id="what" style="animation-delay:.08s"></p>
+  <ul class="status rise" id="tips" style="animation-delay:.12s;line-height:1.9;padding-left:20px;margin:0 0 22px"></ul>
+  <div class="row rise" style="animation-delay:.16s;justify-content:flex-start">
+    <button class="btn primary" id="retry">Réessayer</button>
+    <button class="btn" id="back">Retour</button>
+  </div>
+  <p class="status rise mono" id="code" style="animation-delay:.2s;margin-top:22px;font-size:12px;opacity:.7"></p>
+</main>
+<script src="common.js"></script>
+<script src="error.js"></script>
+</body>
+</html>

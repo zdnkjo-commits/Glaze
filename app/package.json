@@ -1,7 +1,7 @@
 {
   "name": "goynav",
   "productName": "GoyNav",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "GoyNav — navigateur rapide et glassy",
   "main": "main.js",
   "author": "Jordan Portilla",

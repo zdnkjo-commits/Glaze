@@ -3,6 +3,8 @@
   "private": true,
   "dependencies": {
     "resedit": "^2.0.0",
-    "pe-library": "^1.0.0"
+    "pe-library": "^1.0.0",
+    "@electron/asar": "^3.2.0",
+    "@electron/fuses": "^1.8.0"
   }
 }

@@ -1,6 +1,6 @@
 'use strict';
 // GoyNav — navigateur Windows basé sur Chromium (Electron)
-const { app, BrowserWindow, WebContentsView, ipcMain, session, protocol, net, Menu, clipboard, shell, nativeTheme, dialog } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, protocol, net, Menu, clipboard, shell, nativeTheme, dialog, webContents: allWebContents, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -42,6 +42,8 @@ const DEFAULT_SETTINGS = {
   sidebar: true,
   keepPanels: true,         // reconnecte WhatsApp & co au démarrage
   adblock: true,
+  adblockAllow: ['pinterest.com', 'pinterest.fr'], // sites où le bloqueur est coupé
+  winBounds: null,
   search: 'google',
   gameMode: false,
   autoPip: true,
@@ -102,6 +104,14 @@ const catLastTab = {};
 const CAT_COLORS = ['#6f9bff', '#ff6fb1', '#39d98a', '#ff9a3c', '#9b7bff', '#2fd0e0', '#ffd23c', '#ff3b5c'];
 let startupUrls = [];
 
+// Une seule lecture des processus toutes les 1,5 s (sinon les % processeur se faussent entre eux)
+let metricsCache = { at: 0, list: [] };
+function appMetrics(maxAge = 1500) {
+  if (Date.now() - metricsCache.at > maxAge) metricsCache = { at: Date.now(), list: app.getAppMetrics() };
+  return metricsCache.list;
+}
+function pidMemMB(pid) { const m = appMetrics().find(x => x.pid === pid); return m && m.memory ? m.memory.workingSetSize / 1024 : 0; }
+
 // Contexte partagé avec les modules
 const ctx = {
   get win() { return win; }, get settings() { return settings; }, get tabs() { return tabs; },
@@ -113,7 +123,8 @@ const ctx = {
   addNotice: (n) => addNotice(n), removeNotice: (id) => removeNotice(id),
   createTab: (u, a) => createTab(u, a), sleepTab: (t) => sleepTab(t), destroyPanel: (id) => destroyPanel(id),
   saveSettings: () => writeJSON('settings.json', settings), memoryMB: () => memoryMB(),
-  isInternal: (e) => isInternal(e)
+  isInternal: (e) => isInternal(e),
+  appMetrics: (a) => appMetrics(a)
 };
 
 const downloads = require('./features/downloads')(ctx);
@@ -121,12 +132,14 @@ const passwords = require('./features/passwords')(ctx);
 const limits = require('./features/limits')(ctx);
 const updater = require('./features/updater')(ctx);
 const importer = require('./features/import')(ctx);
+const stats = require('./features/stats')(ctx);
 
 // ---------- Fenêtre ----------
 function createWindow() {
   const isWin = process.platform === 'win32';
+  const b = validBounds(settings.winBounds);
   win = new BrowserWindow({
-    width: 1320, height: 860, minWidth: 720, minHeight: 460,
+    width: b ? b.width : 1320, height: b ? b.height : 860, x: b ? b.x : undefined, y: b ? b.y : undefined, minWidth: 720, minHeight: 460,
     frame: false,
     show: false,
     backgroundColor: isWin ? '#00000000' : '#0b1430',
@@ -139,7 +152,16 @@ function createWindow() {
     }
   });
   win.loadFile(path.join(__dirname, 'ui', 'chrome.html'));
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { if (settings.winBounds && settings.winBounds.maximized) win.maximize(); win.show(); });
+  const keepBounds = () => { if (!win || win.isDestroyed() || win.isFullScreen()) return; settings.winBounds = { ...(win.isMaximized() ? (settings.winBounds || {}) : win.getNormalBounds()), maximized: win.isMaximized() }; };
+  win.on('resized', keepBounds); win.on('moved', keepBounds); win.on('maximize', keepBounds); win.on('unmaximize', keepBounds); win.on('close', keepBounds);
+  // boutons Précédent / Suivant de la souris
+  win.on('app-command', (e, cmd) => {
+    const t = activeTab(); const wc = t && t.view && t.view.webContents;
+    if (!wc) return;
+    if (cmd === 'browser-backward' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+    if (cmd === 'browser-forward' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+  });
   win.on('resize', layout);
   win.on('maximize', () => { maximized = true; pushState(); layout(); });
   win.on('unmaximize', () => { maximized = false; pushState(); layout(); });
@@ -158,6 +180,7 @@ function createWindow() {
     for (const u of (process.env.GOYNAV_OPEN || '').split(',').filter(Boolean)) createTab(u, true);
     if (process.env.GOYNAV_PANEL) setTimeout(() => togglePanel(process.env.GOYNAV_PANEL), 1500);
     restorePanels();
+    if (process.env.GOYNAV_FIND) setTimeout(() => { win.webContents.send('find-open'); setTimeout(() => { const t = activeTab(); t.view.webContents.findInPage(process.env.GOYNAV_FIND); }, 500); }, 3500);
     if (process.env.GOYNAV_DLGTEST) setTimeout(() => deleteCategory(activeCat), 3000);
     if (process.env.GOYNAV_PIPTEST) setTimeout(async () => { const t = activeTab(); try { console.log('PIP', await t.view.webContents.executeJavaScript(PIP_JS, true)); } catch (e) { console.log('PIPERR', e.message); } }, 5000);
     if (process.env.GOYNAV_NOTICE) addNotice({ icon: 'key', text: 'Enregistrer le mot de passe de jordan@mail.fr pour instagram.com ?', actions: [{ id: 'save', label: 'Enregistrer', primary: true }, { id: 'never', label: 'Jamais pour ce site' }] });
@@ -179,6 +202,14 @@ function openDefaultSettings() {
   shell.openExternal('ms-settings:defaultapps?registeredAppUser=GoyNav').catch(() => shell.openExternal('ms-settings:defaultapps'));
 }
 
+function validBounds(bd) {
+  if (!bd || !bd.width || !bd.height) return null;
+  try {
+    const ok = screen.getAllDisplays().some(d => { const a = d.workArea; return bd.x < a.x + a.width - 80 && bd.x + bd.width > a.x + 80 && bd.y >= a.y - 20 && bd.y < a.y + a.height - 60; });
+    return ok ? bd : null;
+  } catch { return null; }
+}
+let htmlFull = false; // vidéo en plein écran (YouTube…)
 function sideLeft() { return settings.sidebar ? SIDEBAR_W : MARGIN; }
 function pageLeft() {
   let x = sideLeft();
@@ -194,7 +225,10 @@ function layout() {
   }
   const x = pageLeft();
   const t = activeTab();
-  if (t && t.view) t.view.setBounds({ x, y: UI_TOP, width: Math.max(0, w - x - MARGIN), height: Math.max(0, h - UI_TOP - MARGIN) });
+  if (t && t.view) {
+    if (htmlFull) { t.view.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(t.view); }
+    else t.view.setBounds({ x, y: UI_TOP, width: Math.max(0, w - x - MARGIN), height: Math.max(0, h - UI_TOP - MARGIN) });
+  }
   if (dlgView) { win.contentView.addChildView(dlgView); dlgView.setBounds({ x: 0, y: 0, width: w, height: h }); } // toujours au-dessus
 }
 function viewBg() { return settings.theme === 'dark' ? '#0e1733' : '#eef3fb'; }
@@ -247,13 +281,40 @@ function makeView(tab) {
     pushState();
   });
   wc.on('did-navigate', (e, url) => { view.setBackgroundColor(url.startsWith('goynav:') ? viewBg() : '#ffffff'); tab.url = url; tab.video = false; addHistory(url, tab.title); pushState(); });
-  wc.on('did-navigate-in-page', (e, url, isMain) => { if (isMain) { tab.url = url; pushState(); } });
+  wc.on('did-navigate-in-page', (e, url, isMain) => { if (isMain) { tab.url = url; if (!history[0] || history[0].url !== url) addHistory(url, tab.title); pushState(); } });
   wc.on('page-title-updated', (e, title) => { tab.title = title; updateHistoryTitle(tab.url, title); pushState(); });
   wc.on('page-favicon-updated', (e, favs) => { tab.favicon = favs && favs[0]; pushState(); });
-  wc.on('media-started-playing', () => { tab.audible = true; checkVideo(tab); pushState(); });
-  wc.on('media-paused', () => { tab.audible = false; pushState(); });
+  wc.on('audio-state-changed', (e) => { tab.audible = !!(e && e.audible !== undefined ? e.audible : wc.isCurrentlyAudible()); if (tab.audible) checkVideo(tab); pushState(); });
+  wc.on('media-started-playing', () => { checkVideo(tab); });
+  wc.on('enter-html-full-screen', () => {
+    if (tab.id !== activeId) return;
+    htmlFull = true; try { view.setBorderRadius(0); } catch {}
+    if (!win.isFullScreen()) { win.setFullScreen(true); tab.madeFull = true; }
+    layout();
+  });
+  wc.on('leave-html-full-screen', () => {
+    htmlFull = false; try { view.setBorderRadius(14); } catch {}
+    if (tab.madeFull) { win.setFullScreen(false); tab.madeFull = false; }
+    layout();
+  });
+  wc.on('did-fail-load', (e, code, desc, url, isMain) => {
+    if (!isMain || code === -3 || !url || url.startsWith('goynav:')) return; // -3 = navigation annulée
+    tab.failedUrl = url;
+    wc.loadURL(`goynav://error/?code=${code}&desc=${encodeURIComponent(desc)}&url=${encodeURIComponent(url)}`).catch(() => {});
+  });
+  wc.on('found-in-page', (e, r) => { if (tab.id === activeId && win) win.webContents.send('find-result', { active: r.activeMatchOrdinal, total: r.matches }); });
   wc.on('context-menu', (e, p) => contextMenu(view, p));
-  wc.on('render-process-gone', () => { tab.crashed = true; pushState(); });
+  wc.on('render-process-gone', (e, d) => {
+    if (d && d.reason === 'clean-exit') return;
+    const url = tab.url;
+    const again = tab.crashedAt && Date.now() - tab.crashedAt < 15000;
+    tab.crashedAt = Date.now();
+    setTimeout(() => { // 1er plantage : on recharge ; plantages répétés : page d'erreur
+      if (wc.isDestroyed()) return;
+      wc.loadURL(again ? `goynav://error/?code=crash&url=${encodeURIComponent(url)}` : url).catch(() => {});
+    }, 300);
+    pushState();
+  });
   return view;
 }
 
@@ -285,6 +346,7 @@ function wake(tab) {
 
 function sleepTab(tab) {
   if (!tab.view || tab.sleeping || tab.id === activeId) return;
+  try { const pid = tab.view.webContents.getOSProcessId(); const shared = tabs.filter(t => t.view && t.view.webContents.getOSProcessId() === pid).length; stats.saved(pidMemMB(pid) / Math.max(1, shared)); } catch {}
   try { win.contentView.removeChildView(tab.view); } catch {}
   try { tab.view.webContents.close(); } catch {}
   tab.view = null;
@@ -495,12 +557,19 @@ function tabMenu(tabId) {
 
 // ---------- Session (onglets rouverts au démarrage) ----------
 let sessionTimer = null;
+let lastSessionStr = '';
 function saveSession(now) {
   clearTimeout(sessionTimer);
-  const doSave = () => writeJSON('session.json', {
-    tabs: tabs.filter(t => t.url && !t.url.startsWith('about:')).map(t => ({ url: t.url, title: t.title, favicon: t.favicon, cat: t.cat, active: t.id === catLastTab[t.cat] })),
-    activeCat
-  }, true);
+  const doSave = () => {
+    const data = {
+      tabs: tabs.filter(t => t.url && !t.url.startsWith('about:') && !t.url.startsWith('goynav://error')).map(t => ({ url: t.url, title: t.title, favicon: t.favicon, cat: t.cat, active: t.id === catLastTab[t.cat] })),
+      activeCat
+    };
+    const str = JSON.stringify(data);
+    if (str === lastSessionStr) return; // rien n'a changé : pas d'écriture disque
+    lastSessionStr = str;
+    writeJSON('session.json', data, true);
+  };
   if (now) doSave(); else sessionTimer = setTimeout(doSave, 1500);
 }
 function restoreSession() {
@@ -599,7 +668,7 @@ function togglePanel(id) {
 // ---------- Bandeaux (questions dans la barre d'outils) ----------
 function addNotice(n) {
   n.id = noticeSeq++;
-  if (n.key) notices = notices.filter(x => x.key !== n.key);
+  if (n.key) { for (const old of notices.filter(x => x.key === n.key)) { if (old.onDismiss) { try { old.onDismiss(); } catch {} } } notices = notices.filter(x => x.key !== n.key); }
   notices.push(n);
   pushState();
   if (n.timeout) setTimeout(() => removeNotice(n.id), n.timeout);
@@ -703,7 +772,7 @@ function toggleBookmark(url, title, favicon) {
 // ---------- Mode jeu ----------
 function applyPriority(on) {
   const pr = on ? os.constants.priority.PRIORITY_BELOW_NORMAL : os.constants.priority.PRIORITY_NORMAL;
-  for (const m of app.getAppMetrics()) { try { os.setPriority(m.pid, pr); } catch {} }
+  for (const m of appMetrics()) { try { os.setPriority(m.pid, pr); } catch {} }
 }
 function setGameMode(on) {
   settings.gameMode = !!on;
@@ -719,10 +788,30 @@ function setGameMode(on) {
 setInterval(() => { if (settings && settings.gameMode) applyPriority(true); }, 15000);
 
 function memoryMB() {
-  return Math.round(app.getAppMetrics().reduce((s, m) => s + (m.memory ? m.memory.workingSetSize : 0), 0) / 1024);
+  return Math.round(appMetrics().reduce((s, m) => s + (m.memory ? m.memory.workingSetSize : 0), 0) / 1024);
 }
 
 // ---------- Bloqueur ----------
+function hostOfUrl(u) { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } }
+function siteAllowed(u) {
+  const h = hostOfUrl(u);
+  if (!h) return false;
+  return (settings.adblockAllow || []).some(d => h === d || h.endsWith('.' + d));
+}
+function topUrlOf(details) {
+  if (details.resourceType === 'mainFrame') return details.url;
+  try { const wc = details.webContentsId ? allWebContents.fromId(details.webContentsId) : null; return wc ? wc.getURL() : ''; } catch { return ''; }
+}
+function hookBlocker() {
+  // le bloqueur installe ses propres écouteurs : on les enveloppe pour sauter les sites autorisés
+  const ses = session.defaultSession;
+  ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (d, cb) => (siteAllowed(topUrlOf(d)) ? cb({}) : blocker.onBeforeRequest(d, cb)));
+  ses.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (d, cb) => (siteAllowed(topUrlOf(d)) ? cb({}) : blocker.onHeadersReceived(d, cb)));
+  const C = '@ghostery/adblocker/inject-cosmetic-filters', M = '@ghostery/adblocker/is-mutation-observer-enabled';
+  ipcMain.removeHandler(C); ipcMain.removeHandler(M);
+  ipcMain.handle(C, (e, url, msg) => (siteAllowed(e.sender.getURL()) ? undefined : blocker.onInjectCosmeticFilters(e, url, msg)));
+  ipcMain.handle(M, (e) => (siteAllowed(e.sender.getURL()) ? false : blocker.onIsMutationObserverEnabled(e)));
+}
 async function setupBlocker() {
   try {
     const { ElectronBlocker } = require('@ghostery/adblocker-electron');
@@ -731,18 +820,53 @@ async function setupBlocker() {
     });
     blocker.on('request-blocked', (req) => {
       blockedTotal++;
+      stats.blocked();
       const t = tabs.find(x => x.wcId === req.tabId);
       if (t) t.blocked = (t.blocked || 0) + 1;
       schedulePush();
     });
-    if (settings.adblock) blocker.enableBlockingInSession(session.defaultSession);
+    if (settings.adblock) { blocker.enableBlockingInSession(session.defaultSession); hookBlocker(); }
   } catch (e) { console.error('Bloqueur indisponible :', e); }
 }
 function setAdblock(on) {
   settings.adblock = !!on;
   ctx.saveSettings();
   if (!blocker) return;
-  try { on ? blocker.enableBlockingInSession(session.defaultSession) : blocker.disableBlockingInSession(session.defaultSession); } catch {}
+  try {
+    if (on) { blocker.enableBlockingInSession(session.defaultSession); hookBlocker(); }
+    else blocker.disableBlockingInSession(session.defaultSession);
+  } catch {}
+}
+function toggleSiteAllowed(url) {
+  const h = hostOfUrl(url).replace(/^www\./, '');
+  if (!h) return;
+  const list = settings.adblockAllow || [];
+  const existing = list.find(d => h === d || h.endsWith('.' + d));
+  settings.adblockAllow = existing ? list.filter(d => d !== existing) : [...list, h];
+  ctx.saveSettings();
+  pushState(); broadcastInternal();
+}
+function shieldMenu() {
+  const t = activeTab();
+  const url = t ? t.url : '';
+  const h = hostOfUrl(url).replace(/^www\./, '');
+  const web = /^https?:/.test(url);
+  const allowed = web && siteAllowed(url);
+  const items = [];
+  if (!settings.adblock) items.push({ label: 'Bloqueur désactivé partout', enabled: false });
+  else if (web) {
+    items.push({ label: allowed ? `Bloqueur coupé sur ${h}` : `${t.blocked || 0} pubs et traqueurs bloqués ici`, enabled: false });
+    items.push({ type: 'checkbox', label: `Bloquer les pubs sur ${h}`, checked: !allowed, click: () => { toggleSiteAllowed(url); if (t.view) t.view.webContents.reload(); } });
+  }
+  items.push({ type: 'separator' });
+  items.push({ type: 'checkbox', label: 'Bloqueur activé', checked: !!settings.adblock, click: () => { setAdblock(!settings.adblock); pushState(); broadcastInternal(); if (t && t.view) t.view.webContents.reload(); } });
+  items.push({ label: 'Statistiques…', click: () => openInternal('goynav://stats/') });
+  items.push({ label: 'Réglages du bloqueur…', click: () => openInternal('goynav://settings/') });
+  Menu.buildFromTemplate(items).popup({ window: win });
+}
+function openInternal(url) {
+  const existing = tabs.find(t => t.url === url);
+  if (existing) activateTab(existing.id); else createTab(url, true);
 }
 
 // ---------- Raccourcis ----------
@@ -766,6 +890,9 @@ function handleShortcut(e, input) {
   }
   else if (input.alt && k === 'arrowleft') { if (wc) wc.navigationHistory.goBack(); }
   else if (input.alt && k === 'arrowright') { if (wc) wc.navigationHistory.goForward(); }
+  else if (ctrl && k === 'f') { win.webContents.focus(); win.webContents.send('find-open'); }
+  else if (ctrl && k === 'p') { if (wc) wc.print(); }
+  else if (k === 'escape' && htmlFull && wc) { wc.executeJavaScript('document.fullscreenElement && document.exitFullscreen()', true).catch(() => {}); handled = false; }
   else if (ctrl && k === 'h') createTab('goynav://history/', true);
   else if (ctrl && k === 'j') createTab('goynav://downloads/', true);
   else if (ctrl && k === 'd') { if (tab) toggleBookmark(tab.url, tab.title, tab.favicon); }
@@ -835,15 +962,17 @@ function pushState() {
     categories: categories.map(c => ({ ...c, count: tabs.filter(t => t.cat === c.id && t.url !== HOME).length, audible: tabs.some(t => t.cat === c.id && t.audible) })),
     activeCat,
     activeId,
-    url: t ? (t.url === HOME ? '' : t.url) : '',
+    url: t ? (t.url === HOME ? '' : (t.url.startsWith('goynav://error') ? (new URL(t.url).searchParams.get('url') || t.url) : t.url)) : '',
     canBack: !!(wc && wc.navigationHistory.canGoBack()),
     canForward: !!(wc && wc.navigationHistory.canGoForward()),
     loading: !!(t && t.loading),
     loadMs: t ? t.loadMs : 0,
     blockedTab: t ? (t.blocked || 0) : 0,
+    siteAllowed: !!(t && /^https?:/.test(t.url) && siteAllowed(t.url)),
+    fullscreen: htmlFull,
     blockedTotal,
     bookmarked: t ? isBookmarked(t.url) : false,
-    secure: !!(t && /^https:|^goynav:/.test(t.url)),
+    secure: !!(t && (/^https:/.test(t.url) || (/^goynav:/.test(t.url) && !t.url.startsWith('goynav://error')))),
     video: !!(t && t.video),
     maximized,
     settings,
@@ -894,6 +1023,15 @@ function registerIpc() {
   });
   ipcMain.on('ui:game', () => setGameMode(!settings.gameMode));
   ipcMain.on('ui:pip', () => togglePip(activeTab()));
+  ipcMain.on('ui:shield', () => shieldMenu());
+  ipcMain.on('ui:find', (e, text, opts) => {
+    const t = activeTab(); const wc = t && t.view && t.view.webContents;
+    if (!wc) return;
+    if (!text) { wc.stopFindInPage('clearSelection'); win.webContents.send('find-result', { active: 0, total: 0 }); return; }
+    wc.findInPage(String(text).slice(0, 200), { forward: !(opts && opts.back), findNext: !!(opts && opts.next) });
+  });
+  ipcMain.on('ui:find-stop', () => { const t = activeTab(); if (t && t.view) t.view.webContents.stopFindInPage('keepSelection'); });
+  ipcMain.on('ui:omni-focus', () => { try { session.defaultSession.preconnect({ url: (SEARCH[settings.search] || SEARCH.google).split('/search')[0].split('/?')[0], numSockets: 2 }); } catch {} });
   ipcMain.on('ui:reorder', (e, ids) => {
     // ids = ordre des onglets visibles (catégorie active)
     const map = new Map(tabs.map(t => [t.id, t]));
@@ -993,6 +1131,12 @@ function registerIpc() {
     });
     return !!(r && r.button === 'ok');
   });
+  ipcMain.handle('in:allow-remove', (e, d) => { if (!isInternal(e)) return; settings.adblockAllow = (settings.adblockAllow || []).filter(x => x !== d); ctx.saveSettings(); broadcastInternal(); pushState(); });
+  ipcMain.handle('in:allow-add', (e, d) => {
+    if (!isInternal(e)) return;
+    const h = hostOfUrl(/^https?:/.test(d) ? d : 'https://' + d).replace(/^www\./, '');
+    if (h && !(settings.adblockAllow || []).includes(h)) { settings.adblockAllow = [...(settings.adblockAllow || []), h]; ctx.saveSettings(); broadcastInternal(); pushState(); }
+  });
   ipcMain.handle('in:default-browser', (e) => { if (isInternal(e)) openDefaultSettings(); });
   ipcMain.handle('in:pick-wallpaper', async (e) => {
     if (!isInternal(e)) return;
@@ -1015,7 +1159,7 @@ function registerIpc() {
   // Onglets gourmands
   ipcMain.handle('in:usage', (e) => {
     if (!isInternal(e)) return null;
-    const metrics = app.getAppMetrics();
+    const metrics = appMetrics();
     const byPid = new Map(metrics.map(m => [m.pid, m]));
     const users = new Map();
     const items = [];
@@ -1058,6 +1202,7 @@ function registerIpc() {
   limits.registerIpc(ipcMain);
   updater.registerIpc(ipcMain);
   importer.registerIpc(ipcMain);
+  stats.registerIpc(ipcMain);
 }
 
 // Raccourci du menu Démarrer avec l'identifiant de l'appli (nécessaire aux notifications Windows)
@@ -1129,17 +1274,19 @@ else {
 
     setupPermissions(session.defaultSession);
     setupGoogleSignIn(session.defaultSession);
+    try { session.defaultSession.setSpellCheckerLanguages(['fr', 'en-US']); } catch {}
     downloads.setup(session.defaultSession);
     registerIpc();
     createWindow();
     setupBlocker();
     limits.start();
+    stats.start();
     updater.start();
     ensureStartMenuShortcut();
   });
 
   app.on('window-all-closed', () => app.quit());
-  app.on('before-quit', () => { for (const k of Object.keys(saveTimers)) clearTimeout(saveTimers[k]); if (settings.restoreSession) saveSession(true); else writeJSON('session.json', null, true); saveCategories(); writeJSON('categories.json', { categories, activeCat }, true); writeJSON('settings.json', settings, true); writeJSON('history.json', history, true); writeJSON('bookmarks.json', bookmarks, true); });
+  app.on('before-quit', () => { stats.flush(); for (const k of Object.keys(saveTimers)) clearTimeout(saveTimers[k]); if (settings.restoreSession) saveSession(true); else writeJSON('session.json', null, true); saveCategories(); writeJSON('categories.json', { categories, activeCat }, true); writeJSON('settings.json', settings, true); writeJSON('history.json', history, true); writeJSON('bookmarks.json', bookmarks, true); });
   app.on('will-quit', () => updater.onQuit());
   app.on('web-contents-created', (e, wc) => { wc.on('will-attach-webview', (ev) => ev.preventDefault()); });
 }

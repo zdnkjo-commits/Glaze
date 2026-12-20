@@ -13,8 +13,7 @@
   <h1 class="rise">Paramètres</h1>
   <p class="sub rise" style="animation-delay:.04s">Tout s'applique tout de suite, pas besoin de redémarrer.</p>
   <nav class="nav rise" style="animation-delay:.06s" aria-label="Pages de GoyNav">
-    <a href="goynav://settings/" class="on">Paramètres</a><a href="goynav://passwords/">Mots de passe</a><a href="goynav://bookmarks/">Favoris</a>
-    <a href="goynav://history/">Historique</a><a href="goynav://downloads/">Téléchargements</a><a href="goynav://import/">Importer</a>
+    <a href="goynav://settings/" class="on">Paramètres</a><a href="goynav://stats/">Statistiques</a><a href="goynav://passwords/">Mots de passe</a><a href="goynav://bookmarks/">Favoris</a><a href="goynav://history/">Historique</a><a href="goynav://downloads/">Téléchargements</a><a href="goynav://import/">Importer</a>
   </nav>
 
   <h2 class="day rise" style="animation-delay:.08s">Apparence</h2>
@@ -92,6 +91,11 @@
     <div class="set">
       <div><h3>Bloqueur de pubs et traqueurs</h3><p>Les pages chargent plus vite et tu es moins pisté. <span id="blockedCount"></span></p></div>
       <button class="switch" role="switch" data-key="adblock" aria-label="Bloqueur de pubs et traqueurs"></button>
+    </div>
+    <div class="set" style="align-items:flex-start">
+      <div><h3>Sites sans bloqueur</h3><p>Le bloqueur est coupé sur ces sites (utile si une page reste blanche). Astuce : clique sur le bouclier dans la barre d'outils.</p>
+        <div id="allowList" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div></div>
+      <form id="allowForm" class="row" style="flex:none"><label class="sr" for="allowIn">Ajouter un site</label><input class="input" id="allowIn" placeholder="exemple.com" style="min-width:160px"><button class="btn">Ajouter</button></form>
     </div>
     <div class="set">
       <div><h3>Mise en veille des onglets</h3><p>Les onglets inactifs (sans son) sont mis en veille pour libérer la mémoire.</p></div>

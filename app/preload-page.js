@@ -23,6 +23,10 @@ if (location.protocol === 'goynav:') {
     sleepAll: inv('in:sleep-all'),
     defaultBrowser: inv('in:default-browser'),
     confirm: inv('in:confirm'),
+    stats: inv('in:stats'),
+    statsReset: inv('in:stats-reset'),
+    allowRemove: inv('in:allow-remove'),
+    allowAdd: inv('in:allow-add'),
     pickWallpaper: inv('in:pick-wallpaper'),
     clearWallpaper: inv('in:clear-wallpaper'),
     limitsStats: inv('in:limits-stats'),
@@ -144,10 +148,15 @@ if (location.protocol === 'goynav:') {
   }
   document.addEventListener('submit', (e) => capture(e.target), true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type === 'password') capture(scope(e.target)); }, true);
+  // clic sur un vrai bouton de connexion (pas sur l'œil « afficher le mot de passe »)
+  const LOGIN_RE = /connexion|connecter|se connecter|log ?in|sign ?in|suivant|next|continuer|continue|valider|envoyer|s'inscrire|inscription|sign ?up|créer|register|ok$/i;
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('button, input[type=submit], [role=button]');
     if (!b) return;
+    const isSubmit = (b.tagName === 'BUTTON' && (b.type === 'submit' || !b.getAttribute('type')) && b.form) || (b.tagName === 'INPUT' && b.type === 'submit');
+    const label = (b.innerText || b.value || b.getAttribute('aria-label') || '').trim().slice(0, 40);
+    if (!isSubmit && !LOGIN_RE.test(label)) return;
     const root = scope(b);
-    if (pwField(root)) capture(root);
+    if (pwField(root)) setTimeout(() => capture(root), 0);
   }, true);
 }

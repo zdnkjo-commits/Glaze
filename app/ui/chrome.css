@@ -294,3 +294,14 @@ body.anim-spectacular .cat.active{animation:catGlow 3s ease-in-out infinite}
 @keyframes tabSwap{from{opacity:0;transform:translateX(-14px)}}
 body.anim-spectacular .tabs.swap .tab{animation:tabSwapBig .5s var(--spring) both}
 @keyframes tabSwapBig{from{opacity:0;transform:translateY(12px) scale(.85)}}
+
+/* ---- Recherche dans la page ---- */
+.find{-webkit-app-region:no-drag;display:flex;align-items:center;gap:4px;height:30px;padding:0 4px 0 12px;margin-right:6px;border-radius:15px;background:var(--input);border:1px solid var(--accent);animation:noticeIn .3s var(--spring)}
+.find[hidden]{display:none}
+.find input{width:180px;border:0;outline:0;background:none;color:var(--text);font:500 13px inherit;font-family:inherit;user-select:text}
+.find .fcount{font-size:12px;font-weight:700;color:var(--muted);min-width:44px;text-align:right}
+.find.none input{color:#ff6b7d}
+.find .nx svg{width:13px;height:13px}
+.shield.allowed{color:var(--muted)}
+.shield.allowed svg{opacity:.55}
+body.fullscreen .cats,body.fullscreen .strip,body.fullscreen .bar,body.fullscreen .side{visibility:hidden}

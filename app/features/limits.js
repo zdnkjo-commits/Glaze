@@ -10,7 +10,7 @@ module.exports = (ctx) => {
   let lowered = new Set();
 
   function sample() {
-    const metrics = app.getAppMetrics();
+    const metrics = ctx.appMetrics();
     const ram = Math.round(metrics.reduce((s, m) => s + (m.memory ? m.memory.workingSetSize : 0), 0) / 1024);
     const cores = os.cpus().length || 1;
     // percentCPUUsage = % d'un cœur ; on ramène au processeur entier

@@ -41,6 +41,8 @@ async function draw() {
   if (document.activeElement !== $('ghUser')) $('ghUser').value = s.githubUser || '';
   $('ghUserTxt').textContent = s.githubUser || 'ton-pseudo';
   drawUpdate(d.update, d.installed);
+  const al = $('allowList');
+  al.innerHTML = (s.adblockAllow || []).map(h => `<span class="stat glass" style="height:32px;padding:0 6px 0 12px">${Aero.esc(h)}<button class="icbtn arm" data-h="${Aero.esc(h)}" aria-label="Réactiver le bloqueur sur ${Aero.esc(h)}" style="width:24px;height:24px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>`).join('') || '<span class="status">Aucun : le bloqueur agit partout.</span>';
 }
 
 function drawUpdate(u, installed) {
@@ -84,5 +86,7 @@ $('ghUser').addEventListener('input', () => {
   clearTimeout(ghTimer);
   ghTimer = setTimeout(() => window.aerogel.set({ githubUser: $('ghUser').value }), 600);
 });
+$('allowList').addEventListener('click', async (e) => { const b = e.target.closest('.arm'); if (b) { await window.aerogel.allowRemove(b.dataset.h); draw(); } });
+$('allowForm').addEventListener('submit', async (e) => { e.preventDefault(); const v = $('allowIn').value.trim(); if (v) { await window.aerogel.allowAdd(v); $('allowIn').value = ''; draw(); } });
 window.aerogel.onUpdate(draw);
 draw();
