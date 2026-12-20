@@ -1,5 +1,5 @@
 'use strict';
-// GoyNav — navigateur Windows basé sur Chromium (Electron)
+// Glaze — navigateur Windows basé sur Chromium (Electron)
 const { app, BrowserWindow, WebContentsView, ipcMain, session, protocol, net, Menu, clipboard, shell, nativeTheme, dialog, webContents: allWebContents, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -11,11 +11,28 @@ app.commandLine.appendSwitch('enable-features', 'ParallelDownloading,BackForward
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('enable-zero-copy');
 app.commandLine.appendSwitch('enable-quic');
-if (process.platform === 'win32') app.setAppUserModelId('fr.goynav.browser');
+if (process.platform === 'win32') app.setAppUserModelId('fr.glaze.browser');
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'goynav', privileges: { standard: true, secure: true, supportFetchAPI: true } }
+  { scheme: 'glaze', privileges: { standard: true, secure: true, supportFetchAPI: true } }
 ]);
+
+// ---------- Ancien nom (GoyNav) : on récupère ses données au premier lancement de Glaze ----------
+(function migrateOldData() {
+  try {
+    const appData = app.getPath('appData');
+    const neu = path.join(appData, 'Glaze');
+    const old = path.join(appData, 'GoyNav');
+    if (!fs.existsSync(old) || fs.existsSync(path.join(neu, 'settings.json'))) return;
+    const skip = new Set(['Cache', 'Code Cache', 'GPUCache', 'DawnCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'ShaderCache', 'GrShaderCache', 'Crashpad', 'blob_storage', 'Shared Dictionary', 'component_crx_cache']);
+    fs.cpSync(old, neu, { recursive: true, force: false, errorOnExist: false, filter: (src) => !(path.dirname(src) === old && skip.has(path.basename(src))) });
+    // les adresses internes ont changé : goynav:// devient glaze://
+    for (const f of ['session.json', 'bookmarks.json', 'settings.json']) {
+      const fp = path.join(neu, f);
+      if (fs.existsSync(fp)) fs.writeFileSync(fp, fs.readFileSync(fp, 'utf8').split('goynav://').join('glaze://'));
+    }
+  } catch (e) { console.error('Migration des données :', e); }
+})();
 
 // ---------- Stockage ----------
 const DATA = () => app.getPath('userData');
@@ -72,19 +89,19 @@ const UI_TOP = 128;     // catégories + onglets + barre d'outils
 const MARGIN = 8;
 const SIDEBAR_W = 56;
 const PANEL_HEAD = 40;
-const HOME = 'goynav://home/';
+const HOME = 'glaze://home/';
 
 const PANELS = {
   instagram: { title: 'Instagram', url: 'https://www.instagram.com/', width: 420, mobile: true },
   facebook:  { title: 'Facebook',  url: 'https://www.facebook.com/',  width: 420, mobile: true },
   youtube:   { title: 'YouTube',   url: 'https://m.youtube.com/',     width: 440, mobile: true },
   whatsapp:  { title: 'WhatsApp',  url: 'https://web.whatsapp.com/',  width: 560, mobile: false },
-  hottabs:   { title: 'Onglets gourmands', url: 'goynav://hottabs/', width: 400, internal: true },
-  limits:    { title: 'Limiteurs', url: 'goynav://limits/', width: 400, internal: true },
-  notes:     { title: 'Bloc-notes', url: 'goynav://notes/', width: 380, internal: true, keep: true }
+  hottabs:   { title: 'Onglets gourmands', url: 'glaze://hottabs/', width: 400, internal: true },
+  limits:    { title: 'Limiteurs', url: 'glaze://limits/', width: 400, internal: true },
+  notes:     { title: 'Bloc-notes', url: 'glaze://notes/', width: 380, internal: true, keep: true }
 };
 // Google refuse la connexion dans les navigateurs « intégrés » : sur ses pages de connexion,
-// GoyNav se présente comme Firefox (méthode utilisée par d'autres navigateurs basés sur Chromium).
+// Glaze se présente comme Firefox (méthode utilisée par d'autres navigateurs basés sur Chromium).
 const FIREFOX_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0';
 const GOOGLE_AUTH = /^https:\/\/accounts\.(google|youtube)\.com\//i;
 const SOCIAL_HOSTS = ['web.whatsapp.com', 'www.instagram.com', 'instagram.com', 'www.facebook.com', 'm.facebook.com', 'facebook.com'];
@@ -178,22 +195,22 @@ function createWindow() {
   win.webContents.on('did-finish-load', () => {
     pushState();
     if (tabs.length) return;
-    const restored = settings.restoreSession && !process.env.GOYNAV_OPEN ? restoreSession() : false;
+    const restored = settings.restoreSession && !process.env.GLAZE_OPEN ? restoreSession() : false;
     if (!restored) createTab(HOME, true);
     for (const u of startupUrls) createTab(u, true);
-    for (const u of (process.env.GOYNAV_OPEN || '').split(',').filter(Boolean)) createTab(u, true);
-    if (process.env.GOYNAV_PANEL) setTimeout(() => togglePanel(process.env.GOYNAV_PANEL), 1500);
+    for (const u of (process.env.GLAZE_OPEN || '').split(',').filter(Boolean)) createTab(u, true);
+    if (process.env.GLAZE_PANEL) setTimeout(() => togglePanel(process.env.GLAZE_PANEL), 1500);
     restorePanels();
-    if (!settings.seenWelcome || process.env.GOYNAV_WELCOME) setTimeout(() => openWelcome(), 700);
-    if (process.env.GOYNAV_FIND) setTimeout(() => { win.webContents.send('find-open'); setTimeout(() => { const t = activeTab(); t.view.webContents.findInPage(process.env.GOYNAV_FIND); }, 500); }, 3500);
-    if (process.env.GOYNAV_READER) setTimeout(() => readerMode(), 3500);
-    if (process.env.GOYNAV_SHOT) setTimeout(() => screenshot(), 3500);
-    if (process.env.GOYNAV_PAL) setTimeout(() => openPalette(), 3000);
-    if (process.env.GOYNAV_SPLIT) setTimeout(() => handleShortcutAction('split'), 3000);
-    if (process.env.GOYNAV_PEEK) setTimeout(() => openPeek(process.env.GOYNAV_PEEK), 3000);
-    if (process.env.GOYNAV_DLGTEST) setTimeout(() => deleteCategory(activeCat), 3000);
-    if (process.env.GOYNAV_PIPTEST) setTimeout(async () => { const t = activeTab(); try { console.log('PIP', await t.view.webContents.executeJavaScript(PIP_JS, true)); } catch (e) { console.log('PIPERR', e.message); } }, 5000);
-    if (process.env.GOYNAV_NOTICE) addNotice({ icon: 'key', text: 'Enregistrer le mot de passe de jordan@mail.fr pour instagram.com ?', actions: [{ id: 'save', label: 'Enregistrer', primary: true }, { id: 'never', label: 'Jamais pour ce site' }] });
+    if (!settings.seenWelcome || process.env.GLAZE_WELCOME) setTimeout(() => openWelcome(), 700);
+    if (process.env.GLAZE_FIND) setTimeout(() => { win.webContents.send('find-open'); setTimeout(() => { const t = activeTab(); t.view.webContents.findInPage(process.env.GLAZE_FIND); }, 500); }, 3500);
+    if (process.env.GLAZE_READER) setTimeout(() => readerMode(), 3500);
+    if (process.env.GLAZE_SHOT) setTimeout(() => screenshot(), 3500);
+    if (process.env.GLAZE_PAL) setTimeout(() => openPalette(), 3000);
+    if (process.env.GLAZE_SPLIT) setTimeout(() => handleShortcutAction('split'), 3000);
+    if (process.env.GLAZE_PEEK) setTimeout(() => openPeek(process.env.GLAZE_PEEK), 3000);
+    if (process.env.GLAZE_DLGTEST) setTimeout(() => deleteCategory(activeCat), 3000);
+    if (process.env.GLAZE_PIPTEST) setTimeout(async () => { const t = activeTab(); try { console.log('PIP', await t.view.webContents.executeJavaScript(PIP_JS, true)); } catch (e) { console.log('PIPERR', e.message); } }, 5000);
+    if (process.env.GLAZE_NOTICE) addNotice({ icon: 'key', text: 'Enregistrer le mot de passe de jordan@mail.fr pour instagram.com ?', actions: [{ id: 'save', label: 'Enregistrer', primary: true }, { id: 'never', label: 'Jamais pour ce site' }] });
     if (!settings.askedDefault && process.platform === 'win32' && !app.isDefaultProtocolClient('https')) {
       setTimeout(() => askDefaultBrowser(), 4000);
     }
@@ -203,13 +220,13 @@ function createWindow() {
 function askDefaultBrowser() {
   settings.askedDefault = true; ctx.saveSettings();
   addNotice({
-    icon: 'star', text: 'Faire de GoyNav ton navigateur par défaut ?',
+    icon: 'star', text: 'Faire de Glaze ton navigateur par défaut ?',
     actions: [{ id: 'yes', label: 'Oui', primary: true }, { id: 'no', label: 'Plus tard' }],
     onAction: (a) => { if (a === 'yes') openDefaultSettings(); }
   });
 }
 function openDefaultSettings() {
-  shell.openExternal('ms-settings:defaultapps?registeredAppUser=GoyNav').catch(() => shell.openExternal('ms-settings:defaultapps'));
+  shell.openExternal('ms-settings:defaultapps?registeredAppUser=Glaze').catch(() => shell.openExternal('ms-settings:defaultapps'));
 }
 
 function validBounds(bd) {
@@ -306,7 +323,7 @@ function makeView(tab) {
     tab.url = wc.getURL() || tab.url;
     pushState();
   });
-  wc.on('did-navigate', (e, url) => { view.setBackgroundColor(url.startsWith('goynav:') ? viewBg() : '#ffffff'); tab.url = url; tab.video = false; addHistory(url, tab.title); pushState(); });
+  wc.on('did-navigate', (e, url) => { view.setBackgroundColor(url.startsWith('glaze:') ? viewBg() : '#ffffff'); tab.url = url; tab.video = false; addHistory(url, tab.title); pushState(); });
   wc.on('did-navigate-in-page', (e, url, isMain) => { if (isMain) { tab.url = url; if (!history[0] || history[0].url !== url) addHistory(url, tab.title); pushState(); } });
   wc.on('page-title-updated', (e, title) => { tab.title = title; updateHistoryTitle(tab.url, title); pushState(); });
   wc.on('page-favicon-updated', (e, favs) => { tab.favicon = favs && favs[0]; pushState(); });
@@ -324,9 +341,9 @@ function makeView(tab) {
     layout();
   });
   wc.on('did-fail-load', (e, code, desc, url, isMain) => {
-    if (!isMain || code === -3 || !url || url.startsWith('goynav:')) return; // -3 = navigation annulée
+    if (!isMain || code === -3 || !url || url.startsWith('glaze:')) return; // -3 = navigation annulée
     tab.failedUrl = url;
-    wc.loadURL(`goynav://error/?code=${code}&desc=${encodeURIComponent(desc)}&url=${encodeURIComponent(url)}`).catch(() => {});
+    wc.loadURL(`glaze://error/?code=${code}&desc=${encodeURIComponent(desc)}&url=${encodeURIComponent(url)}`).catch(() => {});
   });
   wc.on('focus', () => { if (tab.id !== activeId && inSplit(tab.id) && inSplit(activeId)) { activeId = tab.id; catLastTab[tab.cat] = tab.id; pushState(); } });
   wc.on('found-in-page', (e, r) => { if (tab.id === activeId && win) win.webContents.send('find-result', { active: r.activeMatchOrdinal, total: r.matches }); });
@@ -338,7 +355,7 @@ function makeView(tab) {
     tab.crashedAt = Date.now();
     setTimeout(() => { // 1er plantage : on recharge ; plantages répétés : page d'erreur
       if (wc.isDestroyed()) return;
-      wc.loadURL(again ? `goynav://error/?code=crash&url=${encodeURIComponent(url)}` : url).catch(() => {});
+      wc.loadURL(again ? `glaze://error/?code=crash&url=${encodeURIComponent(url)}` : url).catch(() => {});
     }, 300);
     pushState();
   });
@@ -414,7 +431,7 @@ async function openMiniPlayer(tab) {
   if (pipWin && !pipWin.isDestroyed()) pipWin.close();
   pipWin = new BrowserWindow({
     width: 480, height: 300, minWidth: 260, minHeight: 170, frame: false, alwaysOnTop: true, skipTaskbar: false,
-    backgroundColor: '#000000', title: 'GoyNav – lecteur flottant', icon: path.join(__dirname, 'assets', 'icon.png'),
+    backgroundColor: '#000000', title: 'Glaze – lecteur flottant', icon: path.join(__dirname, 'assets', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload-mini.js'), contextIsolation: true, sandbox: true }
   });
   pipWin.setAlwaysOnTop(true, 'floating');
@@ -510,13 +527,13 @@ async function screenshot() {
       if (typeof clipboard.writeImage === 'function') clipboard.writeImage(img);
       else { const { ClipboardItem } = require('electron'); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]); }
     } catch (e) { console.error('presse-papiers', e.message); }
-    const dir = path.join(app.getPath('pictures'), 'GoyNav');
+    const dir = path.join(app.getPath('pictures'), 'Glaze');
     fs.mkdirSync(dir, { recursive: true });
     const d = new Date(), pad = (n) => String(n).padStart(2, '0');
     const file = path.join(dir, `Capture ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())}.png`);
     fs.writeFileSync(file, img.toPNG());
     if (win) win.webContents.send('flash');
-    addNotice({ key: 'shot', icon: 'star', text: 'Capture copiée et enregistrée dans Images › GoyNav', timeout: 8000,
+    addNotice({ key: 'shot', icon: 'star', text: 'Capture copiée et enregistrée dans Images › Glaze', timeout: 8000,
       actions: [{ id: 'open', label: 'Ouvrir', primary: true }, { id: 'folder', label: 'Dossier' }],
       onAction: (a) => { if (a === 'open') shell.openPath(file); else shell.showItemInFolder(file); } });
   } catch (e) { console.error(e); }
@@ -557,7 +574,7 @@ async function readerMode() {
   readerCache.set(id, { ...r, content: sanitizeHtml(r.content), url: t.url });
   if (readerCache.size > 20) readerCache.delete(readerCache.keys().next().value);
   t.readerSrc = t.url;
-  t.view.webContents.loadURL(`goynav://reader/?id=${id}`).catch(() => {});
+  t.view.webContents.loadURL(`glaze://reader/?id=${id}`).catch(() => {});
 }
 
 // ---------- Catégories ----------
@@ -653,7 +670,7 @@ function openWelcome() {
   v.setBackgroundColor(viewBg());
   welView = v;
   layout();
-  v.webContents.loadURL('goynav://welcome/').catch(() => {});
+  v.webContents.loadURL('glaze://welcome/').catch(() => {});
   v.webContents.once('did-finish-load', () => v.webContents.focus());
   v.webContents.on('before-input-event', (e, input) => { if (input.type === 'keyDown' && input.key === 'Escape') { /* géré par la page */ } });
 }
@@ -698,8 +715,8 @@ function closePalette() {
 }
 const PAL_ACTIONS = {
   newtab: () => createTab(HOME, true), game: () => setGameMode(!settings.gameMode), split: () => handleShortcutAction('split'),
-  history: () => openInternal('goynav://history/'), downloads: () => openInternal('goynav://downloads/'), settings: () => openInternal('goynav://settings/'),
-  stats: () => openInternal('goynav://stats/'), passwords: () => openInternal('goynav://passwords/'), bookmarks: () => openInternal('goynav://bookmarks/'),
+  history: () => openInternal('glaze://history/'), downloads: () => openInternal('glaze://downloads/'), settings: () => openInternal('glaze://settings/'),
+  stats: () => openInternal('glaze://stats/'), passwords: () => openInternal('glaze://passwords/'), bookmarks: () => openInternal('glaze://bookmarks/'),
   newcat: () => { const id = addCategory(); win.webContents.send('rename-cat', id); }, sleepall: () => { for (const t of tabs) if (t.id !== activeId) sleepTab(t); pushState(); },
   theme: () => { settings.theme = settings.theme === 'dark' ? 'light' : 'dark'; nativeTheme.themeSource = settings.theme; ctx.saveSettings(); pushState(); broadcastInternal(); },
   reopen: () => reopenClosed(), pip: () => togglePip(activeTab()),
@@ -709,7 +726,7 @@ function handleShortcutAction(a) {
   if (a === 'split') { if (split) endSplit(); else { const other = tabs.filter(x => x.cat === activeCat && x.id !== activeId).sort((p, q) => q.lastActive - p.lastActive)[0]; if (other) startSplit(other.id); } }
 }
 
-// ---------- Fenêtres de confirmation dans le style GoyNav ----------
+// ---------- Fenêtres de confirmation dans le style Glaze ----------
 let dlgView = null, dlgResolve = null;
 function showDialog(opts) {
   return new Promise((resolve) => {
@@ -782,7 +799,7 @@ function saveSession(now) {
   clearTimeout(sessionTimer);
   const doSave = () => {
     const data = {
-      tabs: tabs.filter(t => t.url && !t.url.startsWith('about:') && !t.url.startsWith('goynav://error') && !(t.url.startsWith('goynav://reader') && !t.readerSrc)).map(t => ({ url: (t.url.startsWith('goynav://reader') && t.readerSrc) ? t.readerSrc : t.url, title: t.title, favicon: t.favicon, cat: t.cat, active: t.id === catLastTab[t.cat], pinned: !!t.pinned })),
+      tabs: tabs.filter(t => t.url && !t.url.startsWith('about:') && !t.url.startsWith('glaze://error') && !(t.url.startsWith('glaze://reader') && !t.readerSrc)).map(t => ({ url: (t.url.startsWith('glaze://reader') && t.readerSrc) ? t.readerSrc : t.url, title: t.title, favicon: t.favicon, cat: t.cat, active: t.id === catLastTab[t.cat], pinned: !!t.pinned })),
       activeCat
     };
     const str = JSON.stringify(data);
@@ -796,6 +813,7 @@ function restoreSession() {
   const ses = readJSON('session.json', null);
   if (!ses || !Array.isArray(ses.tabs) || !ses.tabs.length) return false;
   for (const st of ses.tabs) {
+    if (typeof st.url === 'string' && st.url.startsWith('goynav://')) st.url = 'glaze://' + st.url.slice(9);
     if (!categories.some(c => c.id === st.cat)) st.cat = categories[0].id;
     const tab = { id: nextId++, url: st.url, title: st.title || st.url, favicon: st.favicon || null, loading: false, sleeping: true, view: null, lastActive: Date.now() - 1000, loadMs: 0, blocked: 0, cat: st.cat, pinned: !!st.pinned };
     tabs.push(tab);
@@ -917,7 +935,7 @@ function setupPermissions(ses) {
   ses.setPermissionRequestHandler((wc, perm, cb, details) => {
     if (ALWAYS_OK.includes(perm)) return cb(true);
     const origin = originOf(details.requestingUrl || (wc && wc.getURL()));
-    if (origin.startsWith('goynav:')) return cb(true);
+    if (origin.startsWith('glaze:')) return cb(true);
     const host = (() => { try { return new URL(origin).hostname; } catch { return ''; } })();
     if (perm === 'notifications' && SOCIAL_HOSTS.includes(host)) return cb(true);
     const key = permKey(origin, perm, details);
@@ -939,7 +957,7 @@ function setupPermissions(ses) {
   ses.setPermissionCheckHandler((wc, perm, requestingOrigin) => {
     if (ALWAYS_OK.includes(perm)) return true;
     const origin = originOf(requestingOrigin);
-    if (origin.startsWith('goynav:') || origin.startsWith('file:')) return true;
+    if (origin.startsWith('glaze:') || origin.startsWith('file:')) return true;
     const host = (() => { try { return new URL(origin).hostname; } catch { return ''; } })();
     if (perm === 'notifications' && SOCIAL_HOSTS.includes(host)) return true;
     if (perm === 'media') return Object.keys(permissions).some(k => k.startsWith(origin + '|media') && permissions[k]);
@@ -951,7 +969,7 @@ function setupPermissions(ses) {
 function toUrl(input) {
   const v = (input || '').trim();
   if (!v) return HOME;
-  if (/^(https?|file|goynav|about|chrome):/i.test(v)) return v;
+  if (/^(https?|file|glaze|about|chrome):/i.test(v)) return v;
   if (/^localhost(:\d+)?(\/|$)/i.test(v)) return 'http://' + v;
   if (!/\s/.test(v) && /^[^\s]+\.[a-z]{2,}(:\d+)?(\/.*)?$/i.test(v)) return 'https://' + v;
   return (SEARCH[settings.search] || SEARCH.google) + encodeURIComponent(v);
@@ -970,7 +988,7 @@ function navigate(input) {
 
 // ---------- Historique & favoris ----------
 function addHistory(url, title) {
-  if (!url || url.startsWith('goynav:') || url.startsWith('about:')) return;
+  if (!url || url.startsWith('glaze:') || url.startsWith('about:')) return;
   history.unshift({ url, title: title || url, time: Date.now() });
   if (history.length > 5000) history.length = 5000;
   writeJSON('history.json', history);
@@ -981,7 +999,7 @@ function updateHistoryTitle(url, title) {
 }
 function isBookmarked(url) { return bookmarks.some(b => b.url === url); }
 function toggleBookmark(url, title, favicon) {
-  if (!url || url.startsWith('goynav:')) return;
+  if (!url || url.startsWith('glaze:')) return;
   const i = bookmarks.findIndex(b => b.url === url);
   if (i >= 0) bookmarks.splice(i, 1);
   else bookmarks.push({ url, title: title || url, favicon: favicon || null, time: Date.now(), home: bookmarks.filter(b => b.home).length < 14 });
@@ -1084,8 +1102,8 @@ function shieldMenu() {
   }
   items.push({ type: 'separator' });
   items.push({ type: 'checkbox', label: 'Bloqueur activé', checked: !!settings.adblock, click: () => { setAdblock(!settings.adblock); pushState(); broadcastInternal(); if (t && t.view) t.view.webContents.reload(); } });
-  items.push({ label: 'Statistiques…', click: () => openInternal('goynav://stats/') });
-  items.push({ label: 'Réglages du bloqueur…', click: () => openInternal('goynav://settings/') });
+  items.push({ label: 'Statistiques…', click: () => openInternal('glaze://stats/') });
+  items.push({ label: 'Réglages du bloqueur…', click: () => openInternal('glaze://settings/') });
   Menu.buildFromTemplate(items).popup({ window: win });
 }
 function openInternal(url) {
@@ -1122,8 +1140,8 @@ function handleShortcut(e, input) {
   else if (ctrl && k === 'f') { win.webContents.focus(); win.webContents.send('find-open'); }
   else if (ctrl && k === 'p') { if (wc) wc.print(); }
   else if (k === 'escape' && htmlFull && wc) { wc.executeJavaScript('document.fullscreenElement && document.exitFullscreen()', true).catch(() => {}); handled = false; }
-  else if (ctrl && k === 'h') createTab('goynav://history/', true);
-  else if (ctrl && k === 'j') createTab('goynav://downloads/', true);
+  else if (ctrl && k === 'h') createTab('glaze://history/', true);
+  else if (ctrl && k === 'j') createTab('glaze://downloads/', true);
   else if (ctrl && k === 'd') { if (tab) toggleBookmark(tab.url, tab.title, tab.favicon); }
   else if (ctrl && input.shift && k === 'g') setGameMode(!settings.gameMode);
   else if (ctrl && input.shift && k === 'p') { if (tab) togglePip(tab); }
@@ -1199,7 +1217,7 @@ function pushState() {
     categories: categories.map(c => ({ ...c, count: tabs.filter(t => t.cat === c.id && t.url !== HOME).length, audible: tabs.some(t => t.cat === c.id && t.audible) })),
     activeCat,
     activeId,
-    url: t ? (t.url === HOME ? '' : (t.url.startsWith('goynav://error') ? (new URL(t.url).searchParams.get('url') || t.url) : t.url)) : '',
+    url: t ? (t.url === HOME ? '' : (t.url.startsWith('glaze://error') ? (new URL(t.url).searchParams.get('url') || t.url) : t.url)) : '',
     canBack: !!(wc && wc.navigationHistory.canGoBack()),
     canForward: !!(wc && wc.navigationHistory.canGoForward()),
     loading: !!(t && t.loading),
@@ -1209,7 +1227,7 @@ function pushState() {
     fullscreen: htmlFull,
     blockedTotal,
     bookmarked: t ? isBookmarked(t.url) : false,
-    secure: !!(t && (/^https:/.test(t.url) || (/^goynav:/.test(t.url) && !t.url.startsWith('goynav://error')))),
+    secure: !!(t && (/^https:/.test(t.url) || (/^glaze:/.test(t.url) && !t.url.startsWith('glaze://error')))),
     video: !!(t && t.video),
     maximized,
     settings,
@@ -1237,12 +1255,12 @@ ctx.closeEmptyTab = (wc) => {
   if (!wc.getURL() || len === 0) closeTab(t.id);
 };
 function internalViews() {
-  const list = tabs.filter(t => t.view && (t.url || '').startsWith('goynav:')).map(t => t.view.webContents);
+  const list = tabs.filter(t => t.view && (t.url || '').startsWith('glaze:')).map(t => t.view.webContents);
   for (const [id, v] of Object.entries(panelViews)) if (PANELS[id].internal) list.push(v.webContents);
   return list;
 }
 function broadcastInternal() { for (const wc of internalViews()) { try { wc.send('internal-update'); } catch {} } }
-function isInternal(e) { try { return new URL(e.senderFrame.url).protocol === 'goynav:'; } catch { return false; } }
+function isInternal(e) { try { return new URL(e.senderFrame.url).protocol === 'glaze:'; } catch { return false; } }
 
 function registerIpc() {
   ipcMain.on('ui:new-tab', () => createTab(HOME, true));
@@ -1255,7 +1273,7 @@ function registerIpc() {
   ipcMain.on('ui:home', () => navigate(HOME));
   ipcMain.on('ui:bookmark', () => { const t = activeTab(); if (t) toggleBookmark(t.url, t.title, t.favicon); });
   ipcMain.on('ui:open', (e, url) => {
-    const existing = tabs.find(t => t.url === url && url.startsWith('goynav:'));
+    const existing = tabs.find(t => t.url === url && url.startsWith('glaze:'));
     if (existing) activateTab(existing.id); else createTab(url, true);
   });
   ipcMain.on('ui:game', () => setGameMode(!settings.gameMode));
@@ -1340,7 +1358,7 @@ function registerIpc() {
   ipcMain.on('win:close', () => win && win.close());
   ipcMain.on('mini:close', (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.close(); });
 
-  // Pages internes (goynav://)
+  // Pages internes (glaze://)
   ipcMain.handle('in:get', (e) => {
     if (!isInternal(e)) return null;
     return {
@@ -1363,7 +1381,7 @@ function registerIpc() {
     if (!settings.sidebar && openPanel) hidePanel();
     nativeTheme.themeSource = settings.theme;
     ctx.saveSettings();
-    for (const t of tabs) if (t.view && (t.url || '').startsWith('goynav:')) t.view.setBackgroundColor(viewBg());
+    for (const t of tabs) if (t.view && (t.url || '').startsWith('glaze:')) t.view.setBackgroundColor(viewBg());
     for (const v of Object.values(panelViews)) v.setBackgroundColor(viewBg());
     limits.apply();
     layout(); pushState(); broadcastInternal();
@@ -1484,9 +1502,9 @@ function registerIpc() {
 function ensureStartMenuShortcut() {
   if (process.platform !== 'win32' || !app.isPackaged) return;
   try {
-    const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'GoyNav.lnk');
+    const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Glaze.lnk');
     shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'update' : 'create', {
-      target: process.execPath, appUserModelId: 'fr.goynav.browser', description: 'GoyNav', icon: process.execPath, iconIndex: 0
+      target: process.execPath, appUserModelId: 'fr.glaze.browser', description: 'Glaze', icon: process.execPath, iconIndex: 0
     });
   } catch {}
 }
@@ -1512,7 +1530,7 @@ else {
   });
 
   app.whenReady().then(async () => {
-    app.userAgentFallback = app.userAgentFallback.replace(/ Electron\/[\d.]+/i, '').replace(/ (aerogel|goynav)\/[\d.]+/i, '');
+    app.userAgentFallback = app.userAgentFallback.replace(/ Electron\/[\d.]+/i, '').replace(/ (aerogel|glaze)\/[\d.]+/i, '');
     settings = Object.assign({}, DEFAULT_SETTINGS, readJSON('settings.json', {}));
     settings.gameMode = false;
     bookmarks = readJSON('bookmarks.json', null) || [
@@ -1535,7 +1553,7 @@ else {
     startupUrls = urlsFromArgv(process.argv);
 
     const internalDir = path.join(__dirname, 'internal');
-    protocol.handle('goynav', (req) => {
+    protocol.handle('glaze', (req) => {
       const u = new URL(req.url);
       if (u.hostname === 'wallpaper') {
         if (!settings.wallpaper) return new Response('', { status: 404 });

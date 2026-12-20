@@ -130,7 +130,7 @@ function render(s) {
 
   const star = $('star');
   star.classList.toggle('on', s.bookmarked);
-  star.hidden = !s.url || s.url.startsWith('goynav:');
+  star.hidden = !s.url || s.url.startsWith('glaze:');
   if (s.bookmarked && !lastBookmarked) { star.classList.remove('burst'); void star.offsetWidth; star.classList.add('burst'); }
   lastBookmarked = s.bookmarked;
 
@@ -177,7 +177,7 @@ document.querySelectorAll('.sb[data-panel]').forEach(b => {
   const img = b.querySelector('img');
   if (img) img.onerror = () => { img.replaceWith(Object.assign(document.createElement('b'), { textContent: b.title[0] })); };
 });
-$('sbSettings').onclick = () => window.aero.open('goynav://settings/');
+$('sbSettings').onclick = () => window.aero.open('glaze://settings/');
 $('pClose').onclick = () => window.aero.panelClose();
 $('pReload').onclick = () => window.aero.panelReload();
 $('pHome').onclick = () => window.aero.panelHome();
@@ -191,8 +191,8 @@ $('reload').onclick = () => window.aero.reload();
 $('home').onclick = () => window.aero.home();
 $('star').onclick = () => window.aero.bookmark();
 $('game').onclick = () => window.aero.game();
-$('historyBtn').onclick = () => window.aero.open('goynav://history/');
-$('settingsBtn').onclick = () => window.aero.open('goynav://settings/');
+$('historyBtn').onclick = () => window.aero.open('glaze://history/');
+$('settingsBtn').onclick = () => window.aero.open('glaze://settings/');
 $('shield').onclick = () => window.aero.shield();
 $('wMin').onclick = () => window.aero.min();
 $('wMax').onclick = () => window.aero.max();
@@ -289,8 +289,8 @@ function renderExtras(s) {
 }
 $('nClose').onclick = () => { if (noticeId) window.aero.notice(noticeId, 'dismiss'); };
 $('pip').onclick = () => window.aero.pip();
-$('dl').onclick = () => window.aero.open('goynav://downloads/');
-$('sbPw').onclick = () => window.aero.open('goynav://passwords/');
+$('dl').onclick = () => window.aero.open('glaze://downloads/');
+$('sbPw').onclick = () => window.aero.open('glaze://passwords/');
 document.addEventListener('mousedown', (e) => { if (e.button === 0 && e.target.closest('.nb, .sb, .winbtns button, .star')) Sfx.play('click'); });
 
 
@@ -400,7 +400,7 @@ findIn.addEventListener('keydown', (e) => {
 $('fNext').onclick = () => window.aero.find(findIn.value, { next: true });
 $('fPrev').onclick = () => window.aero.find(findIn.value, { next: true, back: true });
 $('fClose').onclick = closeFind;
-$('sbStats').onclick = () => window.aero.open('goynav://stats/');
+$('sbStats').onclick = () => window.aero.open('glaze://stats/');
 let lastFindTab = null;
 window.aero.onState((s) => { if (lastFindTab !== null && s.activeId !== lastFindTab && !findF.hidden) closeFind(); lastFindTab = s.activeId; });
 

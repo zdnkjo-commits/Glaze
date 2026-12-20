@@ -15,7 +15,7 @@ function draw() {
   const rows = data.items.filter(p => !q || (p.host + ' ' + p.username).toLowerCase().includes(q)).sort((a, b) => a.host.localeCompare(b.host));
   const box = $('list');
   if (!data.available) { box.innerHTML = '<div class="empty">Le chiffrement Windows n\'est pas disponible sur ce PC : impossible d\'enregistrer des mots de passe en sécurité.</div>'; return; }
-  if (!rows.length) { box.innerHTML = `<div class="empty">${q ? 'Aucun résultat.' : 'Aucun mot de passe enregistré. Connecte-toi à un site : GoyNav te proposera de l\'enregistrer.'}</div>`; }
+  if (!rows.length) { box.innerHTML = `<div class="empty">${q ? 'Aucun résultat.' : 'Aucun mot de passe enregistré. Connecte-toi à un site : Glaze te proposera de l\'enregistrer.'}</div>`; }
   else {
     box.textContent = '';
     for (const p of rows) {

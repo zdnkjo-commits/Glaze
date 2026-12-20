@@ -29,8 +29,8 @@ module.exports = (ctx) => {
     if (!never) never = ctx.readJSON('passwords-never.json', []);
   };
   const save = () => { ctx.writeJSON('passwords.json', vault, true); ctx.writeJSON('passwords-never.json', never, true); };
-  if (process.env.GOYNAV_DEBUG && process.platform === 'linux') { try { safeStorage.setUsePlainTextEncryption(true); } catch {} }
-  const canEncrypt = () => { try { return safeStorage.isEncryptionAvailable() || (process.env.GOYNAV_DEBUG && process.platform === 'linux'); } catch { return false; } };
+  if (process.env.GLAZE_DEBUG && process.platform === 'linux') { try { safeStorage.setUsePlainTextEncryption(true); } catch {} }
+  const canEncrypt = () => { try { return safeStorage.isEncryptionAvailable() || (process.env.GLAZE_DEBUG && process.platform === 'linux'); } catch { return false; } };
   const enc = (s) => safeStorage.encryptString(String(s)).toString('base64');
   const dec = (b) => { try { return safeStorage.decryptString(Buffer.from(b, 'base64')); } catch { return ''; } };
   const host = (o) => { try { return new URL(o).hostname.replace(/^www\./, ''); } catch { return o; } };
@@ -66,7 +66,7 @@ module.exports = (ctx) => {
     });
     ipcMain.on('pw:captured', (e, data) => {
       const origin = senderOrigin(e);
-      if (process.env.GOYNAV_DEBUG) console.log('pw:captured', origin, !!data, canEncrypt());
+      if (process.env.GLAZE_DEBUG) console.log('pw:captured', origin, !!data, canEncrypt());
       if (!origin || !data || !data.password || !ctx.settings.passwordSave || !canEncrypt()) return;
       load();
       if (never.includes(origin)) return;
@@ -74,7 +74,7 @@ module.exports = (ctx) => {
       const password = String(data.password).slice(0, 1000);
       const ex = vault.find(v => v.origin === origin && v.username === username);
       if (ex && dec(ex.pw) === password) return;
-      if (process.env.GOYNAV_AUTOSAVE) { upsert(origin, username, password); return; }
+      if (process.env.GLAZE_AUTOSAVE) { upsert(origin, username, password); return; }
       ctx.addNotice({
         key: 'pw', icon: 'key',
         text: ex ? `Mettre à jour le mot de passe de ${username || 'ce compte'} sur ${host(origin)} ?` : `Enregistrer le mot de passe${username ? ' de ' + username : ''} pour ${host(origin)} ?`,
@@ -87,7 +87,7 @@ module.exports = (ctx) => {
       });
     });
 
-    // ---- depuis goynav://passwords ----
+    // ---- depuis glaze://passwords ----
     const guard = (fn) => (e, ...a) => (ctx.isInternal(e) ? fn(...a) : null);
     ipcMain.handle('in:pw-list', guard(() => {
       load();

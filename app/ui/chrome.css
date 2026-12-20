@@ -1,4 +1,4 @@
-/* GoyNav — interface (barre d'onglets + barre d'outils) */
+/* Glaze — interface (barre d'onglets + barre d'outils) */
 :root{
   --ease: cubic-bezier(.22,1,.36,1);
   --spring: cubic-bezier(.34,1.56,.64,1);

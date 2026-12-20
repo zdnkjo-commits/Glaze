@@ -1,8 +1,8 @@
 {
-  "name": "goynav",
-  "productName": "GoyNav",
-  "version": "0.7.0",
-  "description": "GoyNav — navigateur rapide et glassy",
+  "name": "glaze",
+  "productName": "Glaze",
+  "version": "0.8.0",
+  "description": "Glaze — navigateur rapide et glassy",
   "main": "main.js",
   "author": "Jordan Portilla",
   "license": "MIT",

@@ -1,4 +1,4 @@
-/* GoyNav — pages internes */
+/* Glaze — pages internes */
 :root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
 body.theme-dark{
   --bg:#0b1330; --bg2:#101c44;

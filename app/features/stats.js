@@ -1,6 +1,6 @@
 'use strict';
 // Statistiques : temps passé par site, pubs bloquées par jour, mémoire économisée par la mise en veille.
-// Tout reste sur ton PC (stats.json dans le dossier de GoyNav).
+// Tout reste sur ton PC (stats.json dans le dossier de Glaze).
 const { powerMonitor } = require('electron');
 
 const TICK = 5; // secondes

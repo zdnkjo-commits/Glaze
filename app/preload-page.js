@@ -1,9 +1,9 @@
 // Préchargement des pages.
-// - Pages internes (goynav://) : API de GoyNav.
+// - Pages internes (glaze://) : API de Glaze.
 // - Sites web : remplissage des mots de passe (monde isolé, la page n'a accès à rien).
 const { contextBridge, ipcRenderer } = require('electron');
 
-if (location.protocol === 'goynav:') {
+if (location.protocol === 'glaze:') {
   const inv = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
   contextBridge.exposeInMainWorld('aerogel', {
     get: inv('in:get'),
@@ -107,7 +107,7 @@ if (location.protocol === 'goynav:') {
       button:hover,button:focus{background:rgba(255,255,255,.1)}
       .a{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#6f9bff,#47d7ff);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
       .d{color:#a9b6d6;font-size:11.5px}</style>
-      <div class="w"><div class="h">🔑 GoyNav · mots de passe enregistrés</div></div>`;
+      <div class="w"><div class="h">🔑 Glaze · mots de passe enregistrés</div></div>`;
     const w = sh.querySelector('.w');
     for (const a of acc) {
       const b = document.createElement('button');

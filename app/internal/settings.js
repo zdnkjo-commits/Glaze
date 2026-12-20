@@ -35,7 +35,7 @@ async function draw() {
   $('wallState').textContent = s.wallpaper ? 'Image personnelle sur la page d\'accueil.' : 'Aucun : le fond animé est utilisé.';
   $('wallClear').hidden = !s.wallpaper;
   $('wallOpts').hidden = !s.wallpaper;
-  $('defState').innerHTML = d.isDefault ? '<span class="badge-ok">GoyNav est ton navigateur par défaut.</span>' : 'Ouvre les liens (Discord, mails…) directement dans GoyNav.';
+  $('defState').innerHTML = d.isDefault ? '<span class="badge-ok">Glaze est ton navigateur par défaut.</span>' : 'Ouvre les liens (Discord, mails…) directement dans Glaze.';
   $('makeDefault').hidden = d.isDefault;
   $('version').textContent = d.version;
   if (document.activeElement !== $('ghUser')) $('ghUser').value = s.githubUser || '';
@@ -54,13 +54,13 @@ function drawUpdate(u, installed) {
     error: 'Erreur : ' + (u.error || 'inconnue')
   };
   if (u.state === 'downloading') {
-    st.innerHTML = `Téléchargement de <b>GoyNav ${Aero.esc(u.version)}</b>… ${Math.round((u.progress || 0) * 100)} %`;
+    st.innerHTML = `Téléchargement de <b>Glaze ${Aero.esc(u.version)}</b>… ${Math.round((u.progress || 0) * 100)} %`;
     prog.hidden = false; prog.firstElementChild.style.width = Math.round((u.progress || 0) * 100) + '%';
   } else if (u.state === 'ready') {
-    st.innerHTML = `<b>GoyNav ${Aero.esc(u.version)}</b> est prête. Elle s'installera à la fermeture.`;
+    st.innerHTML = `<b>Glaze ${Aero.esc(u.version)}</b> est prête. Elle s'installera à la fermeture.`;
     $('updInstall').hidden = false;
   } else if (u.state === 'available') {
-    st.innerHTML = `<b>GoyNav ${Aero.esc(u.version)}</b> est disponible. ` + (installed ? '' : 'Version portable : télécharge l\'installateur pour les mises à jour automatiques.');
+    st.innerHTML = `<b>Glaze ${Aero.esc(u.version)}</b> est disponible. ` + (installed ? '' : 'Version portable : télécharge l\'installateur pour les mises à jour automatiques.');
   } else st.textContent = msgs[u.state] || '';
 }
 

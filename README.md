@@ -1,8 +1,8 @@
-# GoyNav
+# Glaze
 
 Le navigateur rapide et glassy pour Windows 10/11, basé sur Chromium.
 
-**Télécharger :** [dernière version](../../releases/latest) → `GoyNav-Setup-x.y.z.exe`
+**Télécharger :** [dernière version](../../releases/latest) → `Glaze-Setup-x.y.z.exe`
 
 ## Fonctions
 - 🗂️ Catégories d'onglets, onglets épinglés, écran partagé, aperçu des liens (Maj + clic)

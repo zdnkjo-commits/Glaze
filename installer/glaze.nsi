@@ -1,4 +1,4 @@
-; GoyNav — installateur Windows (NSIS)
+; Glaze — installateur Windows (NSIS)
 Unicode true
 ManifestDPIAware true
 !include "MUI2.nsh"
@@ -8,13 +8,13 @@ ManifestDPIAware true
 !ifndef VERSION
   !define VERSION "0.3.0"
 !endif
-!define APP "GoyNav"
-!define EXE "GoyNav.exe"
+!define APP "Glaze"
+!define EXE "Glaze.exe"
 !define PUBLISHER "Jordan Portilla"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 
 Name "${APP}"
-OutFile "out\GoyNav-Setup-${VERSION}.exe"
+OutFile "out\Glaze-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\${APP}"
 InstallDirRegKey HKCU "Software\${APP}" "InstallDir"
 RequestExecutionLevel user
@@ -37,12 +37,12 @@ VIAddVersionKey "LegalCopyright" "© 2026 ${PUBLISHER}"
 !define MUI_HEADERIMAGE_RIGHT
 !define MUI_HEADERIMAGE_BITMAP "header.bmp"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "Bienvenue dans GoyNav"
-!define MUI_WELCOMEPAGE_TEXT "Le navigateur rapide et glassy.$\r$\n$\r$\nCet assistant va installer GoyNav ${VERSION} sur ton PC, avec un raccourci sur le Bureau et dans le menu Démarrer.$\r$\n$\r$\nClique sur Suivant pour continuer."
-!define MUI_FINISHPAGE_TITLE "GoyNav est installé !"
-!define MUI_FINISHPAGE_TEXT "Tu peux le lancer maintenant. Pour en faire ton navigateur par défaut : Paramètres de GoyNav › Navigateur par défaut."
+!define MUI_WELCOMEPAGE_TITLE "Bienvenue dans Glaze"
+!define MUI_WELCOMEPAGE_TEXT "Le navigateur rapide et glassy.$\r$\n$\r$\nCet assistant va installer Glaze ${VERSION} sur ton PC, avec un raccourci sur le Bureau et dans le menu Démarrer.$\r$\n$\r$\nClique sur Suivant pour continuer."
+!define MUI_FINISHPAGE_TITLE "Glaze est installé !"
+!define MUI_FINISHPAGE_TEXT "Tu peux le lancer maintenant. Pour en faire ton navigateur par défaut : Paramètres de Glaze › Navigateur par défaut."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "Lancer GoyNav"
+!define MUI_FINISHPAGE_RUN_TEXT "Lancer Glaze"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -64,21 +64,34 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
-Section "GoyNav" SecMain
+Section "Glaze" SecMain
   SectionIn RO
-  ; ferme GoyNav s'il tourne encore (mise à jour)
+  ; ferme Glaze s'il tourne encore (mise à jour)
   nsExec::Exec 'taskkill /IM ${EXE} /T'
   Sleep 1500
   nsExec::Exec 'taskkill /F /IM ${EXE} /T'
   Sleep 500
 
+  ; ---- ancien nom : retire proprement l'ancienne installation (GoyNav) ----
+  nsExec::Exec 'taskkill /F /IM GoyNav.exe /T'
+  Sleep 400
+  RMDir /r "$LOCALAPPDATA\Programs\GoyNav"
+  Delete "$DESKTOP\GoyNav.lnk"
+  Delete "$SMPROGRAMS\GoyNav.lnk"
+  DeleteRegKey HKCU "Software\Classes\GoyNavHTML"
+  DeleteRegKey HKCU "Software\Clients\StartMenuInternet\GoyNav"
+  DeleteRegValue HKCU "Software\RegisteredApplications" "GoyNav"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GoyNav"
+  DeleteRegKey HKCU "Software\GoyNav"
+  ; (les données de GoyNav sont récupérées par Glaze au premier lancement)
+
   SetOutPath "$INSTDIR"
   RMDir /r "$INSTDIR\resources\app"
-  File /r "..\build\GoyNav\*.*"
+  File /r "..\build\Glaze\*.*"
   FileOpen $0 "$INSTDIR\installed.flag" w
   FileWrite $0 "${VERSION}"
   FileClose $0
-  WriteUninstaller "$INSTDIR\Desinstaller GoyNav.exe"
+  WriteUninstaller "$INSTDIR\Desinstaller Glaze.exe"
 
   ; raccourcis
   ${If} ${Silent}
@@ -93,28 +106,28 @@ Section "GoyNav" SecMain
   WriteRegStr HKCU "Software\${APP}" "InstallDir" "$INSTDIR"
 
   ; ---- enregistrement comme navigateur (pour "navigateur par défaut") ----
-  WriteRegStr HKCU "Software\Classes\GoyNavHTML" "" "Document GoyNav"
-  WriteRegStr HKCU "Software\Classes\GoyNavHTML" "AppUserModelId" "fr.goynav.browser"
-  WriteRegStr HKCU "Software\Classes\GoyNavHTML\Application" "AppUserModelId" "fr.goynav.browser"
-  WriteRegStr HKCU "Software\Classes\GoyNavHTML\Application" "ApplicationName" "${APP}"
-  WriteRegStr HKCU "Software\Classes\GoyNavHTML\Application" "ApplicationIcon" "$INSTDIR\${EXE},0"
-  WriteRegStr HKCU "Software\Classes\GoyNavHTML\DefaultIcon" "" "$INSTDIR\${EXE},0"
-  WriteRegStr HKCU "Software\Classes\GoyNavHTML\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
+  WriteRegStr HKCU "Software\Classes\GlazeHTML" "" "Document Glaze"
+  WriteRegStr HKCU "Software\Classes\GlazeHTML" "AppUserModelId" "fr.glaze.browser"
+  WriteRegStr HKCU "Software\Classes\GlazeHTML\Application" "AppUserModelId" "fr.glaze.browser"
+  WriteRegStr HKCU "Software\Classes\GlazeHTML\Application" "ApplicationName" "${APP}"
+  WriteRegStr HKCU "Software\Classes\GlazeHTML\Application" "ApplicationIcon" "$INSTDIR\${EXE},0"
+  WriteRegStr HKCU "Software\Classes\GlazeHTML\DefaultIcon" "" "$INSTDIR\${EXE},0"
+  WriteRegStr HKCU "Software\Classes\GlazeHTML\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
 
   !define SMI "Software\Clients\StartMenuInternet\${APP}"
   WriteRegStr HKCU "${SMI}" "" "${APP}"
   WriteRegStr HKCU "${SMI}\DefaultIcon" "" "$INSTDIR\${EXE},0"
   WriteRegStr HKCU "${SMI}\shell\open\command" "" '"$INSTDIR\${EXE}"'
   WriteRegStr HKCU "${SMI}\Capabilities" "ApplicationName" "${APP}"
-  WriteRegStr HKCU "${SMI}\Capabilities" "ApplicationDescription" "GoyNav, le navigateur rapide et glassy"
+  WriteRegStr HKCU "${SMI}\Capabilities" "ApplicationDescription" "Glaze, le navigateur rapide et glassy"
   WriteRegStr HKCU "${SMI}\Capabilities" "ApplicationIcon" "$INSTDIR\${EXE},0"
   WriteRegStr HKCU "${SMI}\Capabilities\StartMenu" "StartMenuInternet" "${APP}"
-  WriteRegStr HKCU "${SMI}\Capabilities\URLAssociations" "http" "GoyNavHTML"
-  WriteRegStr HKCU "${SMI}\Capabilities\URLAssociations" "https" "GoyNavHTML"
-  WriteRegStr HKCU "${SMI}\Capabilities\FileAssociations" ".htm" "GoyNavHTML"
-  WriteRegStr HKCU "${SMI}\Capabilities\FileAssociations" ".html" "GoyNavHTML"
-  WriteRegStr HKCU "${SMI}\Capabilities\FileAssociations" ".pdf" "GoyNavHTML"
-  WriteRegStr HKCU "${SMI}\Capabilities\FileAssociations" ".svg" "GoyNavHTML"
+  WriteRegStr HKCU "${SMI}\Capabilities\URLAssociations" "http" "GlazeHTML"
+  WriteRegStr HKCU "${SMI}\Capabilities\URLAssociations" "https" "GlazeHTML"
+  WriteRegStr HKCU "${SMI}\Capabilities\FileAssociations" ".htm" "GlazeHTML"
+  WriteRegStr HKCU "${SMI}\Capabilities\FileAssociations" ".html" "GlazeHTML"
+  WriteRegStr HKCU "${SMI}\Capabilities\FileAssociations" ".pdf" "GlazeHTML"
+  WriteRegStr HKCU "${SMI}\Capabilities\FileAssociations" ".svg" "GlazeHTML"
   WriteRegStr HKCU "Software\RegisteredApplications" "${APP}" "${SMI}\Capabilities"
 
   ; ---- désinstallation (Paramètres Windows › Applications) ----
@@ -123,8 +136,8 @@ Section "GoyNav" SecMain
   WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "${PUBLISHER}"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\${EXE},0"
   WriteRegStr HKCU "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${UNINST_KEY}" "UninstallString" '"$INSTDIR\Desinstaller GoyNav.exe"'
-  WriteRegStr HKCU "${UNINST_KEY}" "QuietUninstallString" '"$INSTDIR\Desinstaller GoyNav.exe" /S'
+  WriteRegStr HKCU "${UNINST_KEY}" "UninstallString" '"$INSTDIR\Desinstaller Glaze.exe"'
+  WriteRegStr HKCU "${UNINST_KEY}" "QuietUninstallString" '"$INSTDIR\Desinstaller Glaze.exe" /S'
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoRepair" 1
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
@@ -144,11 +157,11 @@ Section "Uninstall"
   Delete "$DESKTOP\${APP}.lnk"
   Delete "$SMPROGRAMS\${APP}.lnk"
   RMDir /r "$INSTDIR"
-  DeleteRegKey HKCU "Software\Classes\GoyNavHTML"
+  DeleteRegKey HKCU "Software\Classes\GlazeHTML"
   DeleteRegKey HKCU "Software\Clients\StartMenuInternet\${APP}"
   DeleteRegValue HKCU "Software\RegisteredApplications" "${APP}"
   DeleteRegKey HKCU "${UNINST_KEY}"
   DeleteRegKey HKCU "Software\${APP}"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
-  ; tes favoris, mots de passe et réglages restent dans %APPDATA%\GoyNav
+  ; tes favoris, mots de passe et réglages restent dans %APPDATA%\Glaze
 SectionEnd

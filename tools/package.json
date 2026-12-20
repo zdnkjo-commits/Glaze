@@ -1,5 +1,5 @@
 {
-  "name": "goynav-tools",
+  "name": "glaze-tools",
   "private": true,
   "dependencies": {
     "resedit": "^2.0.0",

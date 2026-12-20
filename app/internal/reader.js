@@ -60,7 +60,7 @@ addEventListener('beforeunload', () => speechSynthesis.cancel());
   $('title').textContent = data.title || '';
   const mins = Math.max(1, Math.round((data.length || 0) / 1100));
   $('meta').textContent = [data.siteName || Aero.host(data.url), data.byline, `${mins} min de lecture`].filter(Boolean).join(' · ');
-  $('content').innerHTML = data.content; // déjà nettoyé par GoyNav, et les scripts sont bloqués sur cette page
+  $('content').innerHTML = data.content; // déjà nettoyé par Glaze, et les scripts sont bloqués sur cette page
   $('content').querySelectorAll('a[href]').forEach(a => { try { a.href = new URL(a.getAttribute('href'), data.url).href; } catch {} });
   $('content').querySelectorAll('img[src]').forEach(i => { try { i.src = new URL(i.getAttribute('src'), data.url).href; } catch {} i.loading = 'lazy'; });
 })();

@@ -1,5 +1,5 @@
 'use strict';
-// Mise à jour automatique via les "Releases" GitHub de <pseudo>/goynav
+// Mise à jour automatique via les "Releases" GitHub de <pseudo>/glaze
 const { app, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -7,7 +7,7 @@ const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 
-const REPO = 'goynav';
+const REPOS = ['glaze', 'goynav']; // nouveau nom du dépôt, puis l'ancien tant qu'il n'est pas renommé
 
 function newer(a, b) { // a > b ?
   const pa = String(a).replace(/^v/i, '').split(/[.-]/).map(n => parseInt(n, 10) || 0);
@@ -32,18 +32,22 @@ module.exports = (ctx) => {
     busy = true;
     set({ state: 'checking', error: null });
     try {
-      const r = await net.fetch(`https://api.github.com/repos/${user}/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'GoyNav' } });
+      let r = null;
+      for (const repo of REPOS) {
+        r = await net.fetch(`https://api.github.com/repos/${user}/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Glaze' } });
+        if (r.status !== 404) break;
+      }
       if (r.status === 404) { set({ state: 'norelease' }); return st; }
       if (!r.ok) throw new Error('GitHub a répondu ' + r.status);
       const rel = await r.json();
       const version = String(rel.tag_name || '').replace(/^v/i, '');
       if (!newer(version, app.getVersion())) { set({ state: 'uptodate', version, checkedAt: Date.now() }); return st; }
-      const asset = (rel.assets || []).find(a => /^GoyNav-Setup-.*\.exe$/i.test(a.name));
+      const asset = (rel.assets || []).find(a => /^Glaze-Setup-.*\.exe$/i.test(a.name));
       const sumAsset = (rel.assets || []).find(a => /\.sha256$/i.test(a.name));
       if (!installed() || !asset) {
         set({ state: 'available', version, page: rel.html_url });
         ctx.addNotice({
-          key: 'update', icon: 'update', text: `GoyNav ${version} est disponible`,
+          key: 'update', icon: 'update', text: `Glaze ${version} est disponible`,
           actions: [{ id: 'get', label: 'Télécharger', primary: true }, { id: 'later', label: 'Plus tard' }],
           onAction: (a) => { if (a === 'get') ctx.createTab(rel.html_url, true); }
         });
@@ -60,7 +64,7 @@ module.exports = (ctx) => {
   async function download(asset, sumAsset, version) {
     set({ state: 'downloading', version, progress: 0 });
     const dest = path.join(os.tmpdir(), asset.name);
-    const r = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'GoyNav' } });
+    const r = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'Glaze' } });
     if (!r.ok || !r.body) throw new Error('Téléchargement impossible (' + r.status + ')');
     const total = asset.size || Number(r.headers.get('content-length')) || 0;
     const out = fs.createWriteStream(dest);
@@ -77,14 +81,14 @@ module.exports = (ctx) => {
     await new Promise((res) => out.end(res));
     const digest = hash.digest('hex');
     if (sumAsset) {
-      const s = await (await net.fetch(sumAsset.browser_download_url, { headers: { 'User-Agent': 'GoyNav' } })).text();
+      const s = await (await net.fetch(sumAsset.browser_download_url, { headers: { 'User-Agent': 'Glaze' } })).text();
       const expected = (s.match(/[a-f0-9]{64}/i) || [])[0];
       if (expected && expected.toLowerCase() !== digest) { try { fs.unlinkSync(dest); } catch {} throw new Error('Fichier de mise à jour corrompu (empreinte différente).'); }
     }
     file = dest;
     set({ state: 'ready', progress: 1 });
     ctx.addNotice({
-      key: 'update', icon: 'update', text: `GoyNav ${version} est prête à être installée`,
+      key: 'update', icon: 'update', text: `Glaze ${version} est prête à être installée`,
       actions: [{ id: 'now', label: 'Redémarrer', primary: true }, { id: 'later', label: 'À la fermeture' }],
       onAction: (a) => { if (a === 'now') installNow(); }
     });

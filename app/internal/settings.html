@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: goynav:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: glaze:; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <title>Paramètres</title>
 <link rel="stylesheet" href="style.css">
 <style>
@@ -23,13 +23,13 @@
   </div>
   <h1 class="rise">Paramètres</h1>
   <p class="sub rise" style="animation-delay:.04s">Tout s'applique tout de suite, pas besoin de redémarrer.</p>
-  <nav class="nav rise" style="animation-delay:.06s" aria-label="Pages de GoyNav">
-    <a href="goynav://settings/" class="on">Paramètres</a><a href="goynav://stats/">Statistiques</a><a href="goynav://passwords/">Mots de passe</a><a href="goynav://bookmarks/">Favoris</a><a href="goynav://history/">Historique</a><a href="goynav://downloads/">Téléchargements</a><a href="goynav://import/">Importer</a>
+  <nav class="nav rise" style="animation-delay:.06s" aria-label="Pages de Glaze">
+    <a href="glaze://settings/" class="on">Paramètres</a><a href="glaze://stats/">Statistiques</a><a href="glaze://passwords/">Mots de passe</a><a href="glaze://bookmarks/">Favoris</a><a href="glaze://history/">Historique</a><a href="glaze://downloads/">Téléchargements</a><a href="glaze://import/">Importer</a>
   </nav>
 
   <section class="panel glass rise" style="animation-delay:.07s;padding:0;margin-bottom:6px">
     <div class="set">
-      <div><h3>Présentation de GoyNav</h3><p>La petite animation qui montre toutes les fonctions du navigateur.</p></div>
+      <div><h3>Présentation de Glaze</h3><p>La petite animation qui montre toutes les fonctions du navigateur.</p></div>
       <button class="btn primary" id="replayWelcome">▶ Revoir la présentation</button>
     </div>
   </section>
@@ -103,7 +103,7 @@
     </div>
     <div class="set">
       <div><h3>Navigateur par défaut</h3><p id="defState">…</p></div>
-      <button class="btn primary" id="makeDefault">Choisir GoyNav</button>
+      <button class="btn primary" id="makeDefault">Choisir Glaze</button>
     </div>
   </section>
 
@@ -131,8 +131,8 @@
       <button class="switch" role="switch" data-key="gameMode" aria-label="Mode jeu"></button>
     </div>
     <div class="set">
-      <div><h3>Limiteurs RAM, processeur et réseau</h3><p>Fixe toi-même le maximum que GoyNav a le droit d'utiliser.</p></div>
-      <a class="btn" href="goynav://limits/" style="display:flex;align-items:center;text-decoration:none;color:var(--text)">Ouvrir les limiteurs</a>
+      <div><h3>Limiteurs RAM, processeur et réseau</h3><p>Fixe toi-même le maximum que Glaze a le droit d'utiliser.</p></div>
+      <a class="btn" href="glaze://limits/" style="display:flex;align-items:center;text-decoration:none;color:var(--text)">Ouvrir les limiteurs</a>
     </div>
   </section>
 
@@ -147,15 +147,15 @@
   <h2 class="day rise" style="animation-delay:.28s">Mises à jour</h2>
   <section class="panel glass rise" style="animation-delay:.3s;padding:0">
     <div class="set">
-      <div><h3>GoyNav <span id="version"></span></h3><p id="updState" class="status">…</p><div class="prog" id="updProg" hidden><i></i></div></div>
+      <div><h3>Glaze <span id="version"></span></h3><p id="updState" class="status">…</p><div class="prog" id="updProg" hidden><i></i></div></div>
       <div class="row"><button class="btn" id="updCheck">Vérifier</button><button class="btn primary" id="updInstall" hidden>Redémarrer et installer</button></div>
     </div>
     <div class="set">
-      <div><h3>Mises à jour automatiques</h3><p>Télécharge les nouvelles versions en arrière-plan et les installe quand tu fermes GoyNav.</p></div>
+      <div><h3>Mises à jour automatiques</h3><p>Télécharge les nouvelles versions en arrière-plan et les installe quand tu fermes Glaze.</p></div>
       <button class="switch" role="switch" data-key="autoUpdate" aria-label="Mises à jour automatiques"></button>
     </div>
     <div class="set">
-      <div><h3>Pseudo GitHub</h3><p>Les versions sont cherchées dans le dépôt github.com/<b id="ghUserTxt">…</b>/goynav</p></div>
+      <div><h3>Pseudo GitHub</h3><p>Les versions sont cherchées dans le dépôt github.com/<b id="ghUserTxt">…</b>/Glaze</p></div>
       <label class="field inline"><span class="sr">Pseudo GitHub</span><input class="input" id="ghUser" spellcheck="false" placeholder="ton-pseudo"></label>
     </div>
   </section>

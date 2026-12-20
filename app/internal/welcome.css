@@ -1,4 +1,4 @@
-/* GoyNav — présentation animée */
+/* Glaze — présentation animée */
 html,body{height:100%;overflow:hidden}
 body{background:radial-gradient(1200px 800px at 50% 0%, var(--bg2), var(--bg))}
 body.anim-spectacular .orbs i{animation-duration:9s !important}

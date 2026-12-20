@@ -71,7 +71,7 @@ module.exports = (ctx) => {
   async function importHistory(dir) {
     const file = path.join(dir, 'History');
     if (!fs.existsSync(file)) return 0;
-    const tmp = path.join(os.tmpdir(), `goynav-history-${Date.now()}.db`);
+    const tmp = path.join(os.tmpdir(), `glaze-history-${Date.now()}.db`);
     try { fs.copyFileSync(file, tmp); }
     catch { throw new Error('Ferme complètement le navigateur d\'origine (il verrouille son historique), puis réessaie.'); }
     try {

@@ -38,31 +38,31 @@ jobs:
         shell: bash
         run: |
           curl -sSL -o electron.zip "https://github.com/electron/electron/releases/download/v${ELECTRON_VERSION}/electron-v${ELECTRON_VERSION}-win32-x64.zip"
-          mkdir -p build/GoyNav
-          7z x -y -obuild/GoyNav electron.zip > /dev/null
-          mv build/GoyNav/electron.exe build/GoyNav/GoyNav.exe
-          rm -f build/GoyNav/resources/default_app.asar
-          cd build/GoyNav/locales && ls | grep -v -E '^(fr|en-US|en-GB)\.pak$' | xargs rm -f
+          mkdir -p build/Glaze
+          7z x -y -obuild/Glaze electron.zip > /dev/null
+          mv build/Glaze/electron.exe build/Glaze/Glaze.exe
+          rm -f build/Glaze/resources/default_app.asar
+          cd build/Glaze/locales && ls | grep -v -E '^(fr|en-US|en-GB)\.pak$' | xargs rm -f
 
-      - name: Assembler GoyNav
+      - name: Assembler Glaze
         shell: bash
         run: |
-          mkdir -p build/GoyNav/resources/app
-          cp -r app/* build/GoyNav/resources/app/
-          cd build/GoyNav/resources/app
+          mkdir -p build/Glaze/resources/app
+          cp -r app/* build/Glaze/resources/app/
+          cd build/Glaze/resources/app
           npm ci --omit=dev --no-audit --no-fund
           rm -rf node_modules/electron/dist
           cd node_modules/sql.js/dist && ls | grep -v -E '^sql-wasm\.(js|wasm)$' | xargs rm -rf
 
-      - name: Icône et version de GoyNav.exe
+      - name: Icône et version de Glaze.exe
         shell: bash
         run: |
           cd tools && npm install --no-audit --no-fund && cd ..
-          node tools/seticon.js build/GoyNav/GoyNav.exe installer/icon.ico "${{ steps.v.outputs.version }}"
+          node tools/seticon.js build/Glaze/Glaze.exe installer/icon.ico "${{ steps.v.outputs.version }}"
 
       - name: Archive app.asar + verrouillage de l'exécutable
         shell: bash
-        run: node tools/pack.js build/GoyNav
+        run: node tools/pack.js build/Glaze
 
       - name: Construire l'installateur
         shell: pwsh
@@ -70,19 +70,19 @@ jobs:
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress | Out-Null }
           New-Item -ItemType Directory -Force installer\out | Out-Null
-          & $nsis /V2 "/DVERSION=${{ steps.v.outputs.version }}" installer\goynav.nsi
+          & $nsis /V2 "/DVERSION=${{ steps.v.outputs.version }}" installer\glaze.nsi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $f = "installer\out\GoyNav-Setup-${{ steps.v.outputs.version }}.exe"
+          $f = "installer\out\Glaze-Setup-${{ steps.v.outputs.version }}.exe"
           $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
-          "$h  GoyNav-Setup-${{ steps.v.outputs.version }}.exe" | Out-File -Encoding ascii -NoNewline "$f.sha256"
+          "$h  Glaze-Setup-${{ steps.v.outputs.version }}.exe" | Out-File -Encoding ascii -NoNewline "$f.sha256"
 
       - name: Publier la release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: GoyNav ${{ steps.v.outputs.version }}
+          name: Glaze ${{ steps.v.outputs.version }}
           make_latest: true
           body_path: NOTES.md
           files: |
-            installer/out/GoyNav-Setup-${{ steps.v.outputs.version }}.exe
-            installer/out/GoyNav-Setup-${{ steps.v.outputs.version }}.exe.sha256
+            installer/out/Glaze-Setup-${{ steps.v.outputs.version }}.exe
+            installer/out/Glaze-Setup-${{ steps.v.outputs.version }}.exe.sha256

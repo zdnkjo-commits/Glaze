@@ -24,7 +24,7 @@ $('run').onclick = async () => {
   if (!r) return;
   if (r.error) { $('result').textContent = r.error; return; }
   $('result').innerHTML = `<span class="badge-ok">✓ ${r.bookmarks} favoris et ${r.history} pages d'historique importés.</span>` +
-    (r.errors.length ? '<br>' + r.errors.map(Aero.esc).join('<br>') : '') + (r.bookmarks ? '<br>Retrouve-les dans <a href="goynav://bookmarks/">Favoris</a> (épingle ceux que tu veux sur l\'accueil).' : '');
+    (r.errors.length ? '<br>' + r.errors.map(Aero.esc).join('<br>') : '') + (r.bookmarks ? '<br>Retrouve-les dans <a href="glaze://bookmarks/">Favoris</a> (épingle ceux que tu veux sur l\'accueil).' : '');
 };
 $('pwImp').onclick = async () => {
   const r = await window.aerogel.pw.importCSV();

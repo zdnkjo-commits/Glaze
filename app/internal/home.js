@@ -63,7 +63,7 @@ async function render() {
   if (s.wallpaper) {
     document.body.dataset.extra = 'haswall';
     document.body.classList.add('haswall');
-    const url = `goynav://wallpaper/?v=${encodeURIComponent(s.wallpaper)}`;
+    const url = `glaze://wallpaper/?v=${encodeURIComponent(s.wallpaper)}`;
     if (wall.dataset.src !== url) { wall.dataset.src = url; wall.style.backgroundImage = `url("${url}")`; }
     wall.style.filter = s.wallpaperBlur ? `blur(${s.wallpaperBlur}px)` : '';
     $('walldim').style.opacity = String((s.wallpaperDim || 0) / 100);

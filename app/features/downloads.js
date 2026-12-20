@@ -1,5 +1,5 @@
 'use strict';
-// Téléchargements : enregistrement automatique dans "Téléchargements", progression, page goynav://downloads
+// Téléchargements : enregistrement automatique dans "Téléchargements", progression, page glaze://downloads
 const { app, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
