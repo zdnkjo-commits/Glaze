@@ -10,6 +10,9 @@
 <body class="theme-dark anim-spectacular">
 <div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
 <div class="grain" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div class="rays" aria-hidden="true"></div>
 
 <main class="stage" aria-live="polite">
   <!-- 0 · Logo -->
@@ -21,7 +24,7 @@
         <path class="arc a1" d="M18 70c26-9 58-9 84 0" />
         <path class="arc a2" d="M22 46c24 8 52 8 76 0" />
       </svg>
-      <h1 class="brand-big">Glaze</h1>
+      <h1 class="brand-big glitch" data-t="Glaze">Glaze</h1>
       <p class="tag">Le navigateur rapide et glassy</p>
     </div>
   </section>
@@ -47,28 +50,8 @@
     </div>
   </section>
 
-  <!-- 3 · Écran partagé + aperçu -->
-  <section class="scene" data-s="3">
-    <h2 class="title"><span class="ico">🪟</span> <b>Écran partagé</b> et <b>aperçu</b> des liens</h2>
-    <div class="mock win split">
-      <div class="pane left"><i></i><i></i><i></i></div>
-      <div class="pane right"><i></i><i></i><i></i></div>
-      <div class="peek">Aperçu</div>
-    </div>
-  </section>
-
-  <!-- 4 · Lecture -->
-  <section class="scene" data-s="4">
-    <h2 class="title"><span class="ico">📖</span> <b>Mode lecture</b> qui te lit l'article</h2>
-    <div class="mock reader">
-      <div class="rh"></div>
-      <i class="ln l1"></i><i class="ln l2 hl"></i><i class="ln l3"></i><i class="ln l4"></i>
-      <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    </div>
-  </section>
-
   <!-- 5 · Bloqueur -->
-  <section class="scene" data-s="5">
+  <section class="scene" data-s="3">
     <h2 class="title"><span class="ico">🛡️</span> Pubs, traqueurs et cookies <b>bloqués</b></h2>
     <div class="shield-wrap">
       <svg class="shield" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path class="check" d="M9 12l2 2 4-4"/></svg>
@@ -78,8 +61,8 @@
   </section>
 
   <!-- 6 · Mode jeu & barre latérale -->
-  <section class="scene" data-s="6">
-    <h2 class="title"><span class="ico">🎮</span> <b>Mode jeu</b>, limiteurs et réseaux à portée de clic</h2>
+  <section class="scene" data-s="4">
+    <h2 class="title"><span class="ico">🎮</span> <b>Mode jeu</b>, écran partagé et réseaux à portée de clic</h2>
     <div class="game">
       <div class="side"><i style="--c:#e1306c">IG</i><i style="--c:#1877f2">FB</i><i style="--c:#ff0000">YT</i><i style="--c:#25d366">WA</i><i style="--c:var(--accent)">📝</i></div>
       <div class="gauge"><svg viewBox="0 0 120 70" aria-hidden="true"><path class="track" d="M10 65a50 50 0 0 1 100 0"/><path class="fill" d="M10 65a50 50 0 0 1 100 0"/></svg><b>RAM libérée</b></div>
@@ -88,7 +71,7 @@
   </section>
 
   <!-- 7 · Fin -->
-  <section class="scene" data-s="7">
+  <section class="scene" data-s="5">
     <div class="end">
       <h1 class="brand-big small">C'est parti&nbsp;!</h1>
       <p class="tag">Astuce : <kbd>Ctrl</kbd> + <kbd>K</kbd> pour tout retrouver. Tu peux revoir cette présentation dans les Paramètres.</p>
