@@ -146,6 +146,14 @@ if (location.protocol === 'goynav:') {
     ipcRenderer.send('pw:captured', { username, password: pw.value });
     accounts = null;
   }
+  // Maj + clic sur un lien : aperçu sans quitter la page
+  document.addEventListener('click', (e) => {
+    if (!e.shiftKey || e.button !== 0 || e.ctrlKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || !/^https?:/i.test(a.href)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    ipcRenderer.send('peek', a.href);
+  }, true);
   document.addEventListener('submit', (e) => capture(e.target), true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type === 'password') capture(scope(e.target)); }, true);
   // clic sur un vrai bouton de connexion (pas sur l'œil « afficher le mot de passe »)

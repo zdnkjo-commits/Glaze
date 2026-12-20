@@ -65,6 +65,7 @@ function renderTabs(s) {
     el.classList.toggle('loading', !!t.loading);
     el.classList.toggle('sleeping', !!t.sleeping);
     el.classList.toggle('audible', !!t.audible);
+    el.classList.toggle('split', !!t.split);
     el.setAttribute('aria-selected', t.id === s.activeId ? 'true' : 'false');
     el.title = t.title + (t.sleeping ? ' (en veille)' : '');
     const title = el.querySelector('.title');

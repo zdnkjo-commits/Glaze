@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'">
+<title>Recherche éclair</title>
+<link rel="stylesheet" href="overlay.css">
+<style>
+.box{position:fixed;left:50%;top:12vh;width:min(680px,92vw);transform:translate(-50%,-10px) scale(.97);opacity:0;transition:opacity .18s var(--ease),transform .3s var(--spring);
+  background:var(--card);border:1px solid var(--stroke);border-radius:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);overflow:hidden;backdrop-filter:blur(30px)}
+body.open .box{opacity:1;transform:translate(-50%,0)}
+.in{display:flex;align-items:center;gap:12px;padding:0 18px;height:60px;border-bottom:1px solid var(--stroke)}
+.in svg{color:var(--a);width:20px;height:20px}
+.in input{flex:1;border:0;outline:0;background:none;color:var(--text);font:500 17px inherit;font-family:inherit}
+.in input::placeholder{color:var(--muted)}
+kbd{font:600 11px inherit;font-family:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--stroke);color:var(--muted)}
+.list{max-height:56vh;overflow:auto;padding:6px}
+.grp{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 12px 4px}
+.it{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border-radius:12px;text-align:left}
+.it.sel{background:var(--hi);box-shadow:inset 3px 0 0 var(--a)}
+.it .ic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--hi);flex:none;overflow:hidden;font-weight:800;font-size:12px}
+.it .ic img{width:16px;height:16px}
+.it .tx{flex:1;min-width:0}
+.it .t{font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.it .u{font-size:12px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.it mark{background:none;color:var(--a);font-weight:800}
+.it .tag{font-size:11px;font-weight:700;color:var(--muted);flex:none}
+.foot{display:flex;gap:14px;padding:10px 16px;border-top:1px solid var(--stroke);font-size:12px;color:var(--muted)}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--hi);border-radius:8px}
+</style>
+</head>
+<body class="theme-dark">
+<div class="shade" id="shade"></div>
+<div class="box" role="dialog" aria-modal="true" aria-label="Recherche éclair">
+  <div class="in">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+    <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Rechercher</label>
+    <input id="q" placeholder="Onglets, favoris, historique, actions… ou une recherche web" autocomplete="off" spellcheck="false">
+    <kbd>Échap</kbd>
+  </div>
+  <div class="list" id="list" role="listbox"></div>
+  <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span><span><kbd>Entrée</kbd> ouvrir</span><span><kbd>Ctrl</kbd> <kbd>K</kbd> fermer</span></div>
+</div>
+<script src="palette.js"></script>
+</body>
+</html>

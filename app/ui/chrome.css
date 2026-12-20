@@ -305,3 +305,7 @@ body.anim-spectacular .tabs.swap .tab{animation:tabSwapBig .5s var(--spring) bot
 .shield.allowed{color:var(--muted)}
 .shield.allowed svg{opacity:.55}
 body.fullscreen .cats,body.fullscreen .strip,body.fullscreen .bar,body.fullscreen .side{visibility:hidden}
+
+/* ---- Écran partagé ---- */
+.tab.split{box-shadow:inset 0 -2px 0 var(--accent2)}
+.tab.split .title::before{content:"◧ ";color:var(--accent2)}

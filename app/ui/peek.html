@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Aperçu</title>
+<link rel="stylesheet" href="overlay.css">
+<style>
+.bar{position:fixed;left:50%;transform:translateX(-50%) translateY(-8px);opacity:0;transition:opacity .2s,transform .3s var(--spring);display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 14px;border-radius:14px;background:var(--card);border:1px solid var(--stroke)}
+body.open .bar{opacity:1;transform:translateX(-50%)}
+.bar .t{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:13px}
+.bar .u{color:var(--muted);font-size:12px;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.b{height:30px;padding:0 12px;border-radius:10px;font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:6px;background:var(--hi)}
+.b.p{background:var(--a);color:#fff}
+.hint{position:fixed;left:0;right:0;bottom:3vh;text-align:center;color:#fff;font-size:12px;opacity:.8}
+</style>
+</head>
+<body class="theme-dark">
+<div class="shade" id="shade"></div>
+<div class="bar" id="bar">
+  <svg viewBox="0 0 24 24" aria-hidden="true" style="color:var(--a)"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+  <span class="t" id="t">Aperçu</span><span class="u" id="u"></span>
+  <button class="b p" id="open">Ouvrir dans un onglet</button>
+  <button class="b" id="x" aria-label="Fermer l'aperçu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div class="hint">Échap ou clic à côté pour fermer</div>
+<script src="peek.js"></script>
+</body>
+</html>

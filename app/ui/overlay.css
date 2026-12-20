@@ -1,0 +1,10 @@
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+body.theme-dark{--card:rgba(14,22,54,.94);--stroke:rgba(255,255,255,.14);--text:#eef3ff;--muted:#a9b6d6;--hi:rgba(255,255,255,.08);--shade:rgba(3,6,20,.55)}
+body.theme-light{--card:rgba(250,252,255,.96);--stroke:rgba(110,140,200,.3);--text:#15233c;--muted:#4d6080;--hi:rgba(20,40,90,.07);--shade:rgba(20,30,60,.3)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:500 14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--text);user-select:none}
+.shade{position:fixed;inset:0;background:var(--shade);opacity:0;transition:opacity .18s}
+body.open .shade{opacity:1}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
