@@ -309,3 +309,12 @@ body.fullscreen .cats,body.fullscreen .strip,body.fullscreen .bar,body.fullscree
 /* ---- Écran partagé ---- */
 .tab.split{box-shadow:inset 0 -2px 0 var(--accent2)}
 .tab.split .title::before{content:"◧ ";color:var(--accent2)}
+
+/* ---- Onglets épinglés & son coupé ---- */
+.tab.pinned{flex:0 0 44px;width:44px;min-width:44px;padding:0;justify-content:center}
+.tab.pinned .title,.tab.pinned .x,.tab.pinned .zz{display:none}
+.tab.pinned::before{content:"";position:absolute;bottom:3px;left:50%;width:14px;height:2px;margin-left:-7px;border-radius:2px;background:var(--accent)}
+.tab .audio{cursor:pointer;border-radius:5px}
+.tab .audio:hover{background:var(--glass-hi)}
+.tab.muted .audio{display:block;color:var(--muted)}
+.tab.muted .audio path:last-child{d:path("M16 9l5 6M21 9l-5 6")}

@@ -42,7 +42,8 @@ const DEFAULT_SETTINGS = {
   sidebar: true,
   keepPanels: true,         // reconnecte WhatsApp & co au démarrage
   adblock: true,
-  hideCookies: true,       // masque les bandeaux de cookies
+  hideCookies: true,
+  mouseGestures: true,       // masque les bandeaux de cookies
   adblockAllow: ['pinterest.com', 'pinterest.fr'], // sites où le bloqueur est coupé
   winBounds: null,
   search: 'google',
@@ -78,7 +79,8 @@ const PANELS = {
   youtube:   { title: 'YouTube',   url: 'https://m.youtube.com/',     width: 440, mobile: true },
   whatsapp:  { title: 'WhatsApp',  url: 'https://web.whatsapp.com/',  width: 560, mobile: false },
   hottabs:   { title: 'Onglets gourmands', url: 'goynav://hottabs/', width: 400, internal: true },
-  limits:    { title: 'Limiteurs', url: 'goynav://limits/', width: 400, internal: true }
+  limits:    { title: 'Limiteurs', url: 'goynav://limits/', width: 400, internal: true },
+  notes:     { title: 'Bloc-notes', url: 'goynav://notes/', width: 380, internal: true, keep: true }
 };
 // Google refuse la connexion dans les navigateurs « intégrés » : sur ses pages de connexion,
 // GoyNav se présente comme Firefox (méthode utilisée par d'autres navigateurs basés sur Chromium).
@@ -182,6 +184,8 @@ function createWindow() {
     if (process.env.GOYNAV_PANEL) setTimeout(() => togglePanel(process.env.GOYNAV_PANEL), 1500);
     restorePanels();
     if (process.env.GOYNAV_FIND) setTimeout(() => { win.webContents.send('find-open'); setTimeout(() => { const t = activeTab(); t.view.webContents.findInPage(process.env.GOYNAV_FIND); }, 500); }, 3500);
+    if (process.env.GOYNAV_READER) setTimeout(() => readerMode(), 3500);
+    if (process.env.GOYNAV_SHOT) setTimeout(() => screenshot(), 3500);
     if (process.env.GOYNAV_PAL) setTimeout(() => openPalette(), 3000);
     if (process.env.GOYNAV_SPLIT) setTimeout(() => handleShortcutAction('split'), 3000);
     if (process.env.GOYNAV_PEEK) setTimeout(() => openPeek(process.env.GOYNAV_PEEK), 3000);
@@ -213,6 +217,7 @@ function validBounds(bd) {
     return ok ? bd : null;
   } catch { return null; }
 }
+let lastGestureAt = 0;
 let htmlFull = false; // vidéo en plein écran (YouTube…)
 let split = null;      // écran partagé : { left: idOnglet, right: idOnglet }
 function inSplit(id) { return !!(split && (split.left === id || split.right === id)); }
@@ -344,12 +349,13 @@ async function checkVideo(tab) {
   } catch {}
 }
 
-function createTab(url = HOME, activate = true, cat) {
+function createTab(url = HOME, activate = true, cat, opts) {
   const tab = { id: nextId++, url, title: url === HOME ? 'Nouvel onglet' : url, favicon: null, loading: true, sleeping: false, lastActive: Date.now(), loadMs: 0, blocked: 0, cat: cat || activeCat };
   // insère l'onglet juste après le dernier onglet de sa catégorie
   let at = -1;
   tabs.forEach((t, i) => { if (t.cat === tab.cat) at = i; });
   if (at >= 0) tabs.splice(at + 1, 0, tab); else tabs.push(tab);
+  if (opts && opts.pinned) { tab.pinned = true; sortPinned(); }
   makeView(tab);
   tab.view.webContents.loadURL(url).catch(() => {});
   if (activate) activateTab(tab.id); else pushState();
@@ -478,6 +484,79 @@ function closeTab(id) {
   } else pushState();
 }
 
+function sortPinned() { // onglets épinglés toujours en tête de leur catégorie
+  const order = new Map(tabs.map((t, i) => [t, i]));
+  tabs.sort((a, b) => (a.cat === b.cat ? ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || order.get(a) - order.get(b) : order.get(a) - order.get(b)));
+}
+function togglePin(id) { const t = tabs.find(x => x.id === id); if (!t) return; t.pinned = !t.pinned; sortPinned(); pushState(); }
+function toggleMute(id) {
+  const t = tabs.find(x => x.id === id);
+  if (!t || !t.view) return;
+  t.muted = !t.view.webContents.isAudioMuted();
+  t.view.webContents.setAudioMuted(t.muted);
+  pushState();
+}
+
+// ---------- Capture d'écran ----------
+async function screenshot() {
+  const t = activeTab();
+  if (!t || !t.view) return;
+  try {
+    const img = await t.view.webContents.capturePage();
+    try {
+      if (typeof clipboard.writeImage === 'function') clipboard.writeImage(img);
+      else { const { ClipboardItem } = require('electron'); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]); }
+    } catch (e) { console.error('presse-papiers', e.message); }
+    const dir = path.join(app.getPath('pictures'), 'GoyNav');
+    fs.mkdirSync(dir, { recursive: true });
+    const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+    const file = path.join(dir, `Capture ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())}.png`);
+    fs.writeFileSync(file, img.toPNG());
+    if (win) win.webContents.send('flash');
+    addNotice({ key: 'shot', icon: 'star', text: 'Capture copiée et enregistrée dans Images › GoyNav', timeout: 8000,
+      actions: [{ id: 'open', label: 'Ouvrir', primary: true }, { id: 'folder', label: 'Dossier' }],
+      onAction: (a) => { if (a === 'open') shell.openPath(file); else shell.showItemInFolder(file); } });
+  } catch (e) { console.error(e); }
+}
+
+// ---------- Traduction ----------
+function translatePage() {
+  const t = activeTab();
+  if (!t || !/^https?:/.test(t.url)) return;
+  navigate(`https://translate.google.com/translate?sl=auto&tl=fr&u=${encodeURIComponent(t.url)}`);
+}
+
+// ---------- Mode lecture ----------
+const readerCache = new Map();
+let readabilitySrc = null;
+function sanitizeHtml(html) {
+  return String(html || '')
+    .replace(/<(script|style|iframe|object|template|noscript|textarea|select|button)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<\/?(script|style|iframe|object|embed|template|noscript|form|input|button|textarea|select|link|meta|base)\b[^>]*>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"');
+}
+async function readerMode() {
+  const t = activeTab();
+  if (!t || !t.view || !/^https?:/.test(t.url)) return;
+  if (!readabilitySrc) readabilitySrc = fs.readFileSync(path.join(__dirname, 'features', 'readability.js'), 'utf8');
+  let r = null;
+  try {
+    r = await t.view.webContents.executeJavaScriptInIsolatedWorld(1999, [{ code: readabilitySrc + `
+;(() => { try { const doc = document.cloneNode(true); const res = new Readability(doc, { charThreshold: 300 }).parse();
+  return res ? { title: res.title, content: res.content, byline: res.byline, siteName: res.siteName, length: res.length, lang: document.documentElement.lang || '' } : null; } catch (e) { return null; } })();` }]);
+  } catch {}
+  if (!r || !r.content || r.length < 300) {
+    addNotice({ key: 'reader', icon: 'star', text: 'Pas d\'article à mettre en mode lecture sur cette page', timeout: 5000, actions: [] });
+    return;
+  }
+  const id = Math.random().toString(36).slice(2, 10);
+  readerCache.set(id, { ...r, content: sanitizeHtml(r.content), url: t.url });
+  if (readerCache.size > 20) readerCache.delete(readerCache.keys().next().value);
+  t.readerSrc = t.url;
+  t.view.webContents.loadURL(`goynav://reader/?id=${id}`).catch(() => {});
+}
+
 // ---------- Catégories ----------
 function saveCategories() { writeJSON('categories.json', { categories, activeCat }); }
 function selectCat(id) {
@@ -599,7 +678,8 @@ const PAL_ACTIONS = {
   stats: () => openInternal('goynav://stats/'), passwords: () => openInternal('goynav://passwords/'), bookmarks: () => openInternal('goynav://bookmarks/'),
   newcat: () => { const id = addCategory(); win.webContents.send('rename-cat', id); }, sleepall: () => { for (const t of tabs) if (t.id !== activeId) sleepTab(t); pushState(); },
   theme: () => { settings.theme = settings.theme === 'dark' ? 'light' : 'dark'; nativeTheme.themeSource = settings.theme; ctx.saveSettings(); pushState(); broadcastInternal(); },
-  reopen: () => reopenClosed(), pip: () => togglePip(activeTab())
+  reopen: () => reopenClosed(), pip: () => togglePip(activeTab()),
+  shot: () => screenshot(), translate: () => translatePage(), reader: () => readerMode(), pin: () => { if (activeId) togglePin(activeId); }, mute: () => { if (activeId) toggleMute(activeId); }
 };
 function handleShortcutAction(a) {
   if (a === 'split') { if (split) endSplit(); else { const other = tabs.filter(x => x.cat === activeCat && x.id !== activeId).sort((p, q) => q.lastActive - p.lastActive)[0]; if (other) startSplit(other.id); } }
@@ -661,6 +741,8 @@ function tabMenu(tabId) {
     ] },
     ...(t.id !== activeId && !inSplit(t.id) ? [{ label: 'Écran partagé avec l\'onglet actif', click: () => startSplit(t.id) }] : []),
     ...(inSplit(t.id) ? [{ label: 'Quitter l\'écran partagé', click: () => endSplit() }] : []),
+    { label: t.pinned ? 'Détacher l\'onglet' : 'Épingler l\'onglet', click: () => togglePin(t.id) },
+    ...(t.view ? [{ label: t.muted ? 'Réactiver le son' : 'Couper le son de l\'onglet', click: () => toggleMute(t.id) }] : []),
     { label: 'Dupliquer', click: () => createTab(t.url, true, t.cat) },
     { label: t.sleeping ? 'Onglet en veille' : 'Mettre en veille', enabled: !t.sleeping && t.id !== activeId, click: () => { sleepTab(t); pushState(); } },
     { type: 'separator' },
@@ -676,7 +758,7 @@ function saveSession(now) {
   clearTimeout(sessionTimer);
   const doSave = () => {
     const data = {
-      tabs: tabs.filter(t => t.url && !t.url.startsWith('about:') && !t.url.startsWith('goynav://error')).map(t => ({ url: t.url, title: t.title, favicon: t.favicon, cat: t.cat, active: t.id === catLastTab[t.cat] })),
+      tabs: tabs.filter(t => t.url && !t.url.startsWith('about:') && !t.url.startsWith('goynav://error') && !(t.url.startsWith('goynav://reader') && !t.readerSrc)).map(t => ({ url: (t.url.startsWith('goynav://reader') && t.readerSrc) ? t.readerSrc : t.url, title: t.title, favicon: t.favicon, cat: t.cat, active: t.id === catLastTab[t.cat], pinned: !!t.pinned })),
       activeCat
     };
     const str = JSON.stringify(data);
@@ -691,7 +773,7 @@ function restoreSession() {
   if (!ses || !Array.isArray(ses.tabs) || !ses.tabs.length) return false;
   for (const st of ses.tabs) {
     if (!categories.some(c => c.id === st.cat)) st.cat = categories[0].id;
-    const tab = { id: nextId++, url: st.url, title: st.title || st.url, favicon: st.favicon || null, loading: false, sleeping: true, view: null, lastActive: Date.now() - 1000, loadMs: 0, blocked: 0, cat: st.cat };
+    const tab = { id: nextId++, url: st.url, title: st.title || st.url, favicon: st.favicon || null, loading: false, sleeping: true, view: null, lastActive: Date.now() - 1000, loadMs: 0, blocked: 0, cat: st.cat, pinned: !!st.pinned };
     tabs.push(tab);
     if (st.active) catLastTab[st.cat] = tab.id;
   }
@@ -1009,6 +1091,9 @@ function handleShortcut(e, input) {
   else if (input.alt && k === 'arrowleft') { if (wc) wc.navigationHistory.goBack(); }
   else if (input.alt && k === 'arrowright') { if (wc) wc.navigationHistory.goForward(); }
   else if (ctrl && k === 'k') openPalette();
+  else if (ctrl && input.shift && k === 'x') screenshot();
+  else if (ctrl && input.shift && k === 'r') readerMode();
+  else if (k === 'f9') readerMode();
   else if (ctrl && input.shift && k === 's') { const t = activeTab(); if (split) endSplit(); else { const other = tabs.filter(x => x.cat === activeCat && x.id !== activeId).sort((a, b) => b.lastActive - a.lastActive)[0]; if (other && t) startSplit(other.id); } }
   else if (ctrl && k === 'f') { win.webContents.focus(); win.webContents.send('find-open'); }
   else if (ctrl && k === 'p') { if (wc) wc.print(); }
@@ -1061,6 +1146,13 @@ function contextMenu(view, p) {
     items.push({ type: 'separator' });
   }
   if (p.isEditable) items.push({ label: 'Couper', role: 'cut' }, { label: 'Copier', role: 'copy' }, { label: 'Coller', role: 'paste' }, { type: 'separator' });
+  if (Date.now() - lastGestureAt < 600) return; // geste de souris : pas de menu
+  if (/^https?:/.test(wc.getURL())) {
+    items.push({ label: 'Mode lecture', click: () => readerMode() });
+    items.push({ label: 'Traduire en français', click: () => translatePage() });
+    items.push({ label: 'Capture d\'écran', click: () => screenshot() });
+    items.push({ type: 'separator' });
+  }
   items.push({ label: 'Précédent', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() });
   items.push({ label: 'Suivant', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() });
   items.push({ label: 'Recharger', click: () => wc.reload() });
@@ -1078,7 +1170,7 @@ function pushState() {
   const t = activeTab();
   const wc = t && t.view && t.view.webContents;
   win.webContents.send('state', {
-    tabs: tabs.map(x => ({ id: x.id, title: x.title || x.url, url: x.url, favicon: x.favicon, loading: x.loading, sleeping: x.sleeping, audible: !!x.audible, home: x.url === HOME, cat: x.cat, split: inSplit(x.id) })),
+    tabs: tabs.map(x => ({ id: x.id, title: x.title || x.url, url: x.url, favicon: x.favicon, loading: x.loading, sleeping: x.sleeping, audible: !!x.audible, home: x.url === HOME, cat: x.cat, split: inSplit(x.id), pinned: !!x.pinned, muted: !!x.muted })),
     split: !!(split && inSplit(activeId)),
     categories: categories.map(c => ({ ...c, count: tabs.filter(t => t.cat === c.id && t.url !== HOME).length, audible: tabs.some(t => t.cat === c.id && t.audible) })),
     activeCat,
@@ -1201,6 +1293,22 @@ function registerIpc() {
     else if (item.type === 'search') { const t = activeTab(); if (t && t.url === HOME) navigate(item.q); else createTab(toUrl(item.q), true); }
   });
   ipcMain.on('peek', (e, url) => { if (typeof url === 'string') openPeek(url); });
+  ipcMain.on('gesture', (e, g) => {
+    if (!settings.mouseGestures) return;
+    lastGestureAt = Date.now();
+    const t = tabs.find(x => x.view && x.view.webContents === e.sender) || activeTab();
+    const wc = t && t.view && t.view.webContents;
+    if (!wc) return;
+    if (g === 'L' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+    else if (g === 'R' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+    else if (g === 'U') wc.reload();
+    else if (g === 'D') createTab(HOME, true);
+    else if (g === 'DR') closeTab(t.id);
+    else return;
+    if (win) win.webContents.send('gesture-done', g);
+  });
+  ipcMain.handle('gesture-enabled', () => !!(settings && settings.mouseGestures));
+  ipcMain.on('ui:mute', (e, id) => toggleMute(id));
   ipcMain.on('ui:palette', () => openPalette());
   ipcMain.on('dlg:result', (e, res) => { if (dlgView && e.sender === dlgView.webContents) closeDialog(res); });
   ipcMain.on('win:min', () => win && win.minimize());
@@ -1221,7 +1329,7 @@ function registerIpc() {
   ipcMain.handle('in:set', (e, patch) => {
     if (!isInternal(e) || !patch || typeof patch !== 'object') return;
     const allowed = ['theme', 'anim', 'sleepMinutes', 'search', 'sidebar', 'keepPanels', 'accent', 'wallpaperBlur', 'wallpaperDim',
-      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies'];
+      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures'];
     for (const k of allowed) if (k in patch) settings[k] = patch[k];
     if (typeof settings.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(settings.accent)) settings.accent = DEFAULT_SETTINGS.accent;
     settings.githubUser = String(settings.githubUser || '').trim().replace(/[^A-Za-z0-9-]/g, '').slice(0, 39);
@@ -1275,6 +1383,9 @@ function registerIpc() {
     const h = hostOfUrl(/^https?:/.test(d) ? d : 'https://' + d).replace(/^www\./, '');
     if (h && !(settings.adblockAllow || []).includes(h)) { settings.adblockAllow = [...(settings.adblockAllow || []), h]; ctx.saveSettings(); broadcastInternal(); pushState(); }
   });
+  ipcMain.handle('in:notes-get', (e) => (isInternal(e) ? readJSON('notes.json', { text: '' }) : null));
+  ipcMain.handle('in:notes-set', (e, text) => { if (isInternal(e) && typeof text === 'string') writeJSON('notes.json', { text: text.slice(0, 500000), at: Date.now() }); });
+  ipcMain.handle('in:reader', (e, id) => (isInternal(e) ? readerCache.get(id) || null : null));
   ipcMain.handle('in:default-browser', (e) => { if (isInternal(e)) openDefaultSettings(); });
   ipcMain.handle('in:pick-wallpaper', async (e) => {
     if (!isInternal(e)) return;

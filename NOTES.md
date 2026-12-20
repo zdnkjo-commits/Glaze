@@ -1,8 +1,11 @@
-## Nouveautés de la 0.5.0
+## Nouveautés de la 0.6.0
 
-- **Recherche éclair (Ctrl+K)** : retrouve en une frappe tes onglets ouverts, catégories, favoris, historique et toutes les actions (mode jeu, thème, veille…), ou lance une recherche web
-- **Écran partagé (Ctrl+Maj+S)** : deux pages côte à côte. Aussi par clic droit sur un onglet → « Écran partagé avec l'onglet actif »
-- **Aperçu des liens (Maj + clic)** : ouvre un lien dans une fenêtre d'aperçu sans quitter ta page, puis « Ouvrir dans un onglet » si ça t'intéresse
-- **Bandeaux de cookies masqués** automatiquement (et autres popups gênantes). Réglable dans Paramètres › Vitesse
+- **Mode lecture** (F9, ou clic droit › Mode lecture) : l'article sans pubs ni menus, avec **lecture à voix haute**, taille du texte et thèmes Nuit / Clair / Papier
+- **Traduction en français** d'une page en un clic (clic droit › Traduire en français, ou Ctrl+K)
+- **Capture d'écran** (Ctrl+Maj+X ou clic droit) : copiée et enregistrée dans Images › GoyNav
+- **Gestes de souris** : clic droit maintenu et glisser ← précédent, → suivant, ↑ recharger, ↓ nouvel onglet, ↓→ fermer
+- **Onglets épinglés** (clic droit sur un onglet › Épingler)
+- **Couper le son d'un onglet** en cliquant sur son icône de haut-parleur
+- **Bloc-notes** dans la barre latérale, enregistré automatiquement
 
-Comprend aussi toutes les nouveautés de la 0.4.0 (statistiques, bloqueur par site, Ctrl+F, plein écran vidéo, boutons de souris…).
+Et toutes les nouveautés de la 0.5.0 : recherche éclair (Ctrl+K), écran partagé (Ctrl+Maj+S), aperçu des liens (Maj + clic), bandeaux de cookies masqués.

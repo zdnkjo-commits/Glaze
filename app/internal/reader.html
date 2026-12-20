@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https: http: data:; media-src https:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Mode lecture</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{--rw:720px;--rs:19px}
+body.paper{--bg:#f6f1e7;--bg2:#fbf7ef;--text:#2b2620;--muted:#6f655a;--glass:rgba(0,0,0,.04);--glass-hi:rgba(0,0,0,.08);--stroke:rgba(0,0,0,.1);--stroke-hi:rgba(0,0,0,.18)}
+.rbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;margin:0 auto;max-width:900px}
+.rbar .grp{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(20px)}
+.rbar button{height:32px;min-width:32px;padding:0 10px;border-radius:10px;border:0;background:none;color:var(--text);font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+.rbar button:hover{background:var(--glass-hi)}
+.rbar button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.rbar .sp{flex:1}
+article{max-width:var(--rw);margin:10px auto 80px;padding:0 24px;font:400 var(--rs)/1.75 Georgia,"Iowan Old Style","Times New Roman",serif;color:var(--text)}
+article h1.t{font:800 clamp(30px,4vw,44px)/1.15 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;margin:10px 0 8px}
+article .meta{font:500 14px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--muted);margin-bottom:28px}
+article img,article video,article figure{max-width:100%;height:auto;border-radius:12px}
+article a{color:var(--accent)}
+article pre,article code{font-family:Consolas,monospace;font-size:.85em;background:var(--glass-hi);border-radius:6px;padding:2px 5px}
+article pre{padding:14px;overflow:auto}
+article blockquote{border-left:3px solid var(--accent);margin:1em 0;padding:.2em 1em;color:var(--muted)}
+#content article,#content div[id^="readability"]{max-width:none;margin:0;padding:0;font:inherit}
+#content > :first-child{margin-top:0}
+.speaking{background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:6px;transition:background .3s}
+</style>
+</head>
+<body class="theme-dark anim-subtle">
+<div class="rbar">
+  <div class="grp">
+    <button id="speak" title="Lire à voix haute"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span id="speakTxt">Écouter</span></button>
+    <button id="stop" title="Arrêter la lecture" aria-label="Arrêter"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+    <button id="rate" title="Vitesse de lecture">1×</button>
+  </div>
+  <div class="grp">
+    <button id="smaller" aria-label="Texte plus petit">A−</button><button id="bigger" aria-label="Texte plus grand">A+</button>
+  </div>
+  <div class="grp">
+    <button data-th="dark">Nuit</button><button data-th="light">Clair</button><button data-th="paper">Papier</button>
+  </div>
+  <span class="sp"></span>
+  <div class="grp"><button id="orig">Page d'origine</button></div>
+</div>
+<article id="art"><h1 class="t" id="title">…</h1><div class="meta" id="meta"></div><div id="content"></div></article>
+<script src="common.js"></script>
+<script src="reader.js"></script>
+</body>
+</html>

@@ -23,6 +23,9 @@ if (location.protocol === 'goynav:') {
     sleepAll: inv('in:sleep-all'),
     defaultBrowser: inv('in:default-browser'),
     confirm: inv('in:confirm'),
+    reader: inv('in:reader'),
+    notesGet: inv('in:notes-get'),
+    notesSet: inv('in:notes-set'),
     stats: inv('in:stats'),
     statsReset: inv('in:stats-reset'),
     allowRemove: inv('in:allow-remove'),
@@ -146,6 +149,25 @@ if (location.protocol === 'goynav:') {
     ipcRenderer.send('pw:captured', { username, password: pw.value });
     accounts = null;
   }
+  // Gestes de souris : clic droit maintenu + glisser
+  let g = null, gestureDone = 0, gesturesOn = true;
+  ipcRenderer.invoke('gesture-enabled').then(v => { gesturesOn = !!v; }).catch(() => {});
+  document.addEventListener('mousedown', (e) => { if (e.button === 2 && gesturesOn) g = { x: e.clientX, y: e.clientY, path: '' }; }, true);
+  document.addEventListener('mousemove', (e) => {
+    if (!g || !(e.buttons & 2)) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (Math.hypot(dx, dy) < 40) return;
+    const d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U');
+    if (g.path.slice(-1) !== d) g.path += d;
+    g.x = e.clientX; g.y = e.clientY;
+  }, true);
+  document.addEventListener('mouseup', (e) => {
+    if (e.button !== 2 || !g) return;
+    const p = g.path; g = null;
+    if (['L', 'R', 'U', 'D', 'DR'].includes(p)) { gestureDone = Date.now(); ipcRenderer.send('gesture', p); }
+  }, true);
+  document.addEventListener('contextmenu', (e) => { if (Date.now() - gestureDone < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
   // Maj + clic sur un lien : aperçu sans quitter la page
   document.addEventListener('click', (e) => {
     if (!e.shiftKey || e.button !== 0 || e.ctrlKey || e.altKey) return;

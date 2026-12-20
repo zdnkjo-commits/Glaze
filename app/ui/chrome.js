@@ -30,6 +30,7 @@ function buildTab(t) {
   });
   el.querySelector('.x').addEventListener('click', (e) => { e.stopPropagation(); closeTab(t.id); });
   el.addEventListener('contextmenu', (e) => { e.preventDefault(); window.aero.tabMenu(t.id); });
+  el.querySelector('.audio').addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); window.aero.mute(t.id); });
   el.addEventListener('dragstart', (e) => { el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(t.id)); });
   el.addEventListener('dragend', () => { el.classList.remove('dragging'); sendOrder(); });
   el.addEventListener('dragover', (e) => {
@@ -66,6 +67,8 @@ function renderTabs(s) {
     el.classList.toggle('sleeping', !!t.sleeping);
     el.classList.toggle('audible', !!t.audible);
     el.classList.toggle('split', !!t.split);
+    el.classList.toggle('pinned', !!t.pinned);
+    el.classList.toggle('muted', !!t.muted);
     el.setAttribute('aria-selected', t.id === s.activeId ? 'true' : 'false');
     el.title = t.title + (t.sleeping ? ' (en veille)' : '');
     const title = el.querySelector('.title');
@@ -400,3 +403,6 @@ $('fClose').onclick = closeFind;
 $('sbStats').onclick = () => window.aero.open('goynav://stats/');
 let lastFindTab = null;
 window.aero.onState((s) => { if (lastFindTab !== null && s.activeId !== lastFindTab && !findF.hidden) closeFind(); lastFindTab = s.activeId; });
+
+// flash blanc rapide pour une capture d'écran
+window.aero.onFlash(() => { const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:.7;pointer-events:none;transition:opacity .4s;z-index:99'; document.body.appendChild(f); requestAnimationFrame(() => { f.style.opacity = '0'; }); setTimeout(() => f.remove(), 450); Sfx.play('success'); });
