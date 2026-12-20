@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('aero', {
   game: send('ui:game'),
   reorder: send('ui:reorder'),
   panel: send('ui:panel'),
+  sideMenu: send('ui:side-menu'),
   pip: send('ui:pip'),
   mute: send('ui:mute'),
   onWinIdle: (fn) => ipcRenderer.on('win-idle', (e, v) => fn(v)),

@@ -151,6 +151,7 @@ function renderSide(s) {
   const sb = s.sidebar;
   document.body.classList.toggle('noside', !s.settings.sidebar);
   document.documentElement.style.setProperty('--page-left', sb.pageLeft + 'px');
+  buildSide(sb.items || []);
   document.querySelectorAll('.sb[data-panel]').forEach(b => {
     b.classList.toggle('active', sb.open === b.dataset.panel);
     b.classList.toggle('loaded', sb.loaded.includes(b.dataset.panel));
@@ -173,11 +174,39 @@ function renderSide(s) {
   frame.classList.toggle('show', show);
 }
 window.aero.onState((s) => { renderCats(s); render(s); renderSide(s); renderExtras(s); });
-document.querySelectorAll('.sb[data-panel]').forEach(b => {
-  b.onclick = () => window.aero.panel(b.dataset.panel);
-  const img = b.querySelector('img');
-  if (img) img.onerror = () => { img.replaceWith(Object.assign(document.createElement('b'), { textContent: b.title[0] })); };
-});
+// Barre latérale construite à partir de la liste choisie (clic droit pour la gérer)
+const SIDE_SVG = {
+  limits: '<svg viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 17a9 9 0 1 1 17.4 0"/><circle cx="12" cy="14" r="1.5"/></svg>',
+  notes: '<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h6"/></svg>',
+  hottabs: '<svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-8.5z"/></svg>'
+};
+let sideKey = '';
+function buildSide(items) {
+  const key = items.map(x => x.id + ':' + x.title + ':' + x.host).join('|');
+  if (key === sideKey) return;
+  sideKey = key;
+  const box = $('sideItems'); box.textContent = '';
+  let prevInternal = null;
+  for (const it of items) {
+    if (prevInternal !== null && prevInternal !== it.internal) box.appendChild(Object.assign(document.createElement('span'), { className: 'sep' }));
+    prevInternal = it.internal;
+    const b = document.createElement('button');
+    b.className = 'sb' + (it.id === 'hottabs' ? ' hot' : '');
+    b.dataset.panel = it.id; b.title = it.title; b.setAttribute('aria-label', it.title);
+    if (it.internal && SIDE_SVG[it.id]) b.innerHTML = SIDE_SVG[it.id];
+    else {
+      const img = document.createElement('img'); img.alt = '';
+      img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(it.host)}&sz=64`;
+      img.onerror = () => img.replaceWith(Object.assign(document.createElement('b'), { className: 'ltr', textContent: (it.title || '?')[0].toUpperCase() }));
+      b.appendChild(img);
+    }
+    b.insertAdjacentHTML('beforeend', '<i class="pip"></i><b class="badge" hidden></b>');
+    b.onclick = () => window.aero.panel(it.id);
+    b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); window.aero.sideMenu(it.id); };
+    box.appendChild(b);
+  }
+}
+document.querySelector('.side').addEventListener('contextmenu', (e) => { e.preventDefault(); window.aero.sideMenu(null); });
 $('sbSettings').onclick = () => window.aero.open('glaze://settings/');
 $('pClose').onclick = () => window.aero.panelClose();
 $('pReload').onclick = () => window.aero.panelReload();

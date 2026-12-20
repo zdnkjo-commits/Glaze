@@ -25,6 +25,10 @@ body.anim-spectacular.open .ic{animation:wob .7s var(--spring) .1s}
 @keyframes wob{30%{transform:rotate(-10deg) scale(1.08)}60%{transform:rotate(6deg)}}
 h1{position:relative;margin:0 0 6px;font:800 20px/1.25 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;word-break:break-word}
 p{position:relative;margin:0;color:var(--muted)}
+.ins{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.ins label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.ins input{height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--stroke);background:var(--btn);color:var(--text);font:500 14px inherit;font-family:inherit;outline:none;text-transform:none;letter-spacing:0;user-select:text}
+.ins input:focus{border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 30%,transparent)}
 .sel{position:relative;margin-top:16px;display:flex;flex-direction:column;gap:8px}
 .sel span{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
@@ -49,6 +53,7 @@ button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
     <div class="ic" id="ic" aria-hidden="true"></div>
     <h1 id="t"></h1>
     <p id="m"></p>
+    <div class="ins" id="ins" hidden></div>
     <div class="sel" id="sel" hidden><span id="selLabel"></span><div class="opts" id="opts" role="radiogroup"></div></div>
     <div class="btns" id="btns"></div>
   </div>

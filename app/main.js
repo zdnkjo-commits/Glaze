@@ -62,6 +62,9 @@ const DEFAULT_SETTINGS = {
   hideCookies: true,
   mouseGestures: true,
   seenWelcome: false,
+  sideOrder: null,          // ordre des icônes de la barre latérale
+  sideHidden: [],           // icônes retirées
+  customPanels: [],         // sites ajoutés par l'utilisateur { id, title, url, mobile }
   background: true,         // reste prêt dans la zone de notification quand on ferme la fenêtre
   startWithWindows: false,  // se lance discrètement à l'ouverture de session       // masque les bandeaux de cookies
   adblockAllow: ['pinterest.com', 'pinterest.fr'], // sites où le bloqueur est coupé
@@ -102,6 +105,123 @@ const PANELS = {
   limits:    { title: 'Limiteurs', url: 'glaze://limits/', width: 400, internal: true },
   notes:     { title: 'Bloc-notes', url: 'glaze://notes/', width: 380, internal: true, keep: true }
 };
+const BUILTIN_PANELS = Object.keys(PANELS);
+const PANEL_PRESETS = [
+  ['Discord', 'https://discord.com/app', false], ['Messenger', 'https://www.messenger.com/', false],
+  ['TikTok', 'https://www.tiktok.com/', true], ['X (Twitter)', 'https://x.com/', true],
+  ['Snapchat', 'https://web.snapchat.com/', false], ['Telegram', 'https://web.telegram.org/', false],
+  ['Spotify', 'https://open.spotify.com/', false], ['Twitch', 'https://www.twitch.tv/', true],
+  ['ChatGPT', 'https://chatgpt.com/', false], ['Gmail', 'https://mail.google.com/', true]
+];
+function syncCustomPanels() {
+  for (const id of Object.keys(PANELS)) if (!BUILTIN_PANELS.includes(id)) delete PANELS[id];
+  for (const c of settings.customPanels || []) PANELS[c.id] = { title: c.title, url: c.url, width: c.mobile ? 420 : 520, mobile: !!c.mobile, custom: true };
+}
+function sideItems() {
+  const all = Object.keys(PANELS);
+  const order = (settings.sideOrder || []).filter(id => PANELS[id]);
+  for (const id of all) {
+    if (order.includes(id)) continue;
+    const firstTool = order.findIndex(x => PANELS[x].internal);
+    if (!PANELS[id].internal && firstTool >= 0) order.splice(firstTool, 0, id); else order.push(id); // un site va avec les réseaux, pas avec les outils
+  }
+  return order.map(id => {
+    const p = PANELS[id];
+    let host = ''; try { host = new URL(p.url).hostname.replace(/^(www|m|web|open)\./, ''); } catch {}
+    return { id, title: p.title, internal: !!p.internal, host, hidden: (settings.sideHidden || []).includes(id) };
+  });
+}
+function saveSide() { ctx.saveSettings(); pushState(); }
+function moveSide(id, dir) {
+  const ids = sideItems().filter(x => !x.hidden).map(x => x.id);
+  const i = ids.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  const hidden = sideItems().filter(x => x.hidden).map(x => x.id);
+  settings.sideOrder = [...ids, ...hidden];
+  saveSide();
+}
+function setSideHidden(id, hide) {
+  const h = new Set(settings.sideHidden || []);
+  if (hide) { h.add(id); if (panelViews[id]) { destroyPanel(id); layout(); } } else h.delete(id);
+  settings.sideHidden = [...h];
+  saveSide();
+}
+function normUrl(u) {
+  u = String(u || '').trim();
+  if (!u) return null;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); if (!/^https?:$/.test(x.protocol) || !x.hostname.includes('.')) return null; return x.href; } catch { return null; }
+}
+function addCustomPanel(title, url, mobile) {
+  url = normUrl(url); if (!url) return null;
+  if (!title) { try { title = new URL(url).hostname.replace(/^www\./, ''); title = title[0].toUpperCase() + title.slice(1); } catch { title = 'Site'; } }
+  const id = 'c' + Date.now().toString(36);
+  settings.customPanels = [...(settings.customPanels || []), { id, title: String(title).slice(0, 40), url, mobile: !!mobile }];
+  syncCustomPanels();
+  saveSide();
+  return id;
+}
+async function askCustomPanel(edit) {
+  const c = edit ? (settings.customPanels || []).find(x => x.id === edit) : null;
+  const r = await showDialog({
+    icon: 'info', title: c ? 'Modifier le site' : 'Ajouter un site à la barre',
+    message: c ? '' : 'Il s\'ouvrira dans un panneau à gauche, à côté de ta page.',
+    inputs: [{ label: 'Adresse', placeholder: 'discord.com', value: c ? c.url : '' }, { label: 'Nom (facultatif)', placeholder: 'Discord', value: c ? c.title : '' }],
+    select: { label: 'Affichage', options: [{ id: 'pc', label: 'Version ordinateur' }, { id: 'mobile', label: 'Version téléphone (plus compacte)' }].sort((a, b) => (c && c.mobile ? (a.id === 'mobile' ? -1 : 1) : 0)) },
+    buttons: [{ id: 'cancel', label: 'Annuler' }, { id: 'ok', label: c ? 'Enregistrer' : 'Ajouter', kind: 'primary' }], defaultId: 'ok', cancelId: 'cancel'
+  });
+  if (!r || r.button !== 'ok') return;
+  const [url, title] = r.inputs || [];
+  if (!normUrl(url)) { showDialog({ icon: 'warn', title: 'Adresse invalide', message: 'Tape une adresse comme « discord.com ».', buttons: [{ id: 'ok', label: 'OK', kind: 'primary' }], cancelId: 'ok' }); return; }
+  if (c) {
+    c.url = normUrl(url); c.title = (title || c.title).slice(0, 40); c.mobile = r.select === 'mobile';
+    if (panelViews[c.id]) destroyPanel(c.id);
+    syncCustomPanels(); saveSide(); layout();
+  } else {
+    const id = addCustomPanel(title, url, r.select === 'mobile');
+    if (id) togglePanel(id);
+  }
+}
+async function removeCustomPanel(id) {
+  const c = (settings.customPanels || []).find(x => x.id === id); if (!c) return;
+  const r = await showDialog({ icon: 'trash', title: `Supprimer ${c.title} ?`, message: 'Le site sera retiré de la barre latérale. Tu pourras le rajouter quand tu veux.', buttons: [{ id: 'cancel', label: 'Annuler' }, { id: 'del', label: 'Supprimer', kind: 'danger' }], defaultId: 'del', cancelId: 'cancel' });
+  if (!r || r.button !== 'del') return;
+  if (panelViews[id]) destroyPanel(id);
+  settings.customPanels = settings.customPanels.filter(x => x.id !== id);
+  settings.sideHidden = (settings.sideHidden || []).filter(x => x !== id);
+  syncCustomPanels(); saveSide(); layout();
+}
+function sideMenu(id) {
+  if (!win) return;
+  const items = sideItems();
+  const it = id && items.find(x => x.id === id);
+  const visible = items.filter(x => !x.hidden);
+  const pos = it ? visible.findIndex(x => x.id === id) : -1;
+  const t = [];
+  if (it) {
+    t.push({ label: it.title, enabled: false });
+    if (panelViews[id] && !it.internal) t.push({ label: 'Recharger', click: () => { panelViews[id].webContents.reload(); } }, { label: 'Ouvrir dans un onglet', click: () => createTab(PANELS[id].url, true) });
+    if (panelViews[id] && !it.internal) t.push({ label: 'Fermer (libère la mémoire)', click: () => { destroyPanel(id); layout(); pushState(); } });
+    t.push({ type: 'separator' },
+      { label: 'Monter', enabled: pos > 0, click: () => moveSide(id, -1) },
+      { label: 'Descendre', enabled: pos >= 0 && pos < visible.length - 1, click: () => moveSide(id, 1) },
+      { label: 'Retirer de la barre', click: () => setSideHidden(id, true) });
+    if (PANELS[id].custom) t.push({ label: 'Modifier…', click: () => askCustomPanel(id) }, { label: 'Supprimer ce site…', click: () => removeCustomPanel(id) });
+    t.push({ type: 'separator' });
+  }
+  const have = new Set((settings.customPanels || []).map(c => { try { return new URL(c.url).hostname; } catch { return ''; } }));
+  t.push({ label: 'Ajouter un site', submenu: [
+    ...PANEL_PRESETS.filter(([, u]) => !have.has(new URL(u).hostname)).map(([n, u, m]) => ({ label: n, click: () => { const nid = addCustomPanel(n, u, m); if (nid) togglePanel(nid); } })),
+    { type: 'separator' },
+    { label: 'Autre site…', click: () => askCustomPanel() }
+  ] });
+  t.push({ label: 'Afficher dans la barre', submenu: items.map(x => ({ label: x.title, type: 'checkbox', checked: !x.hidden, click: () => setSideHidden(x.id, !x.hidden) })) });
+  t.push({ label: 'Réinitialiser la barre', click: () => { settings.sideOrder = null; settings.sideHidden = []; saveSide(); } });
+  t.push({ type: 'separator' }, { label: 'Masquer la barre latérale', click: () => { settings.sidebar = false; if (openPanel) hidePanel(); ctx.saveSettings(); layout(); pushState(); } });
+  Menu.buildFromTemplate(t).popup({ window: win });
+}
+
 // Google refuse la connexion dans les navigateurs « intégrés » : sur ses pages de connexion,
 // Glaze se présente comme Firefox (méthode utilisée par d'autres navigateurs basés sur Chromium).
 const FIREFOX_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0';
@@ -1341,7 +1461,7 @@ function pushState() {
       title: openPanel ? PANELS[openPanel].title : '',
       width: openPanel ? PANELS[openPanel].width : 0,
       internal: !!(openPanel && PANELS[openPanel].internal),
-      loaded: Object.keys(panelViews), badges,
+      loaded: Object.keys(panelViews), badges, items: sideItems().filter(x => !x.hidden),
       pageLeft: pageLeft()
     }
   };
@@ -1415,6 +1535,7 @@ function registerIpc() {
     if (n.onDismiss && action !== 'dismiss') { /* déjà traité */ }
   });
   ipcMain.on('ui:panel', (e, id) => togglePanel(id));
+  ipcMain.on('ui:side-menu', (e, id) => sideMenu(typeof id === 'string' ? id : null));
   ipcMain.on('ui:panel-close', () => { hidePanel(); layout(); pushState(); });
   ipcMain.on('ui:panel-reload', () => { const v = openPanel && panelViews[openPanel]; if (v) v.webContents.reload(); });
   ipcMain.on('ui:panel-home', () => { const v = openPanel && panelViews[openPanel]; if (v) v.webContents.loadURL(PANELS[openPanel].url).catch(() => {}); });
@@ -1648,6 +1769,7 @@ else {
     app.userAgentFallback = app.userAgentFallback.replace(/ Electron\/[\d.]+/i, '').replace(/ (aerogel|glaze)\/[\d.]+/i, '');
     settings = Object.assign({}, DEFAULT_SETTINGS, readJSON('settings.json', {}));
     settings.gameMode = false;
+    syncCustomPanels();
     bookmarks = readJSON('bookmarks.json', null) || [
       ['https://www.youtube.com/', 'YouTube'], ['https://mail.google.com/', 'Gmail'], ['https://www.twitch.tv/', 'Twitch'],
       ['https://www.netflix.com/', 'Netflix'], ['https://fr.wikipedia.org/', 'Wikipédia'], ['https://www.amazon.fr/', 'Amazon'],

@@ -21,7 +21,8 @@ function finish(button) {
   if (finished) return;
   finished = true;
   document.body.classList.add('closing');
-  setTimeout(() => window.dlg.done({ button, select: chosen }), opts && opts.anim === 'none' ? 0 : 140);
+  const inputs = [...document.querySelectorAll('.ins input')].map(i => i.value.trim());
+  setTimeout(() => window.dlg.done({ button, select: chosen, inputs }), opts && opts.anim === 'none' ? 0 : 140);
 }
 
 window.dlg.onOpen((o) => {
@@ -45,6 +46,15 @@ window.dlg.onOpen((o) => {
       if (i === 0) b.click();
     });
   }
+  if (o.inputs && o.inputs.length) {
+    $('ins').hidden = false;
+    for (const f of o.inputs) {
+      const l = document.createElement('label'); l.textContent = f.label || '';
+      const i = document.createElement('input'); i.placeholder = f.placeholder || ''; i.value = f.value || ''; i.spellcheck = false;
+      i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); finish(o.defaultId); } });
+      l.appendChild(i); $('ins').appendChild(l);
+    }
+  }
   let def = null;
   for (const bt of o.buttons || []) {
     const b = document.createElement('button');
@@ -54,7 +64,8 @@ window.dlg.onOpen((o) => {
     $('btns').appendChild(b);
     if (bt.id === o.defaultId) def = b;
   }
-  (def || $('btns').lastElementChild).focus();
+  const firstIn = document.querySelector('.ins input');
+  if (firstIn) { firstIn.focus(); firstIn.select(); } else (def || $('btns').lastElementChild).focus();
   requestAnimationFrame(() => document.body.classList.add('open'));
   beep(o.sounds, o.volume == null ? .5 : o.volume);
 });
@@ -62,7 +73,7 @@ window.dlg.onOpen((o) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.preventDefault(); finish(opts ? opts.cancelId : null); }
   if (e.key === 'Tab') { // garde le focus dans la fenêtre
-    const f = [...document.querySelectorAll('button')]; const i = f.indexOf(document.activeElement);
+    const f = [...document.querySelectorAll('input,button')]; const i = f.indexOf(document.activeElement);
     e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
   }
 });
