@@ -54,10 +54,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 
 /* ---- Aurore (mode spectaculaire) ---- */
 .aurora{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .8s}
-.aurora i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55}
-.aurora .a1{width:520px;height:220px;left:-80px;top:-120px;background:#5b7dff}
-.aurora .a2{width:420px;height:200px;left:40%;top:-140px;background:#36d3ff}
-.aurora .a3{width:380px;height:200px;right:-60px;top:-110px;background:#9b6bff}
+.aurora{contain:strict}
+.aurora i{position:absolute;border-radius:50%;opacity:.55;background:radial-gradient(closest-side,var(--c),transparent) !important;will-change:transform;transform:translateZ(0)}
+.aurora .a1{width:760px;height:380px;left:-200px;top:-200px;--c:#5b7dff}
+.aurora .a2{width:640px;height:340px;left:35%;top:-220px;--c:#36d3ff}
+.aurora .a3{width:600px;height:340px;right:-180px;top:-190px;--c:#9b6bff}
 body.anim-spectacular .aurora{opacity:1}
 body.anim-spectacular .aurora .a1{animation:drift1 14s ease-in-out infinite alternate}
 body.anim-spectacular .aurora .a2{animation:drift2 18s ease-in-out infinite alternate}
@@ -88,7 +89,6 @@ body.game .aurora i{animation:none !important}
 .tab.active{
   background:var(--tab-active);color:var(--text);
   box-shadow: inset 0 1px 0 var(--stroke-hi);
-  backdrop-filter: blur(20px) saturate(1.4);
 }
 .tab .fav{width:16px;height:16px;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));overflow:hidden}
 .tab .fav img{width:16px;height:16px}
@@ -140,7 +140,6 @@ body.anim-spectacular .nb:hover{transform:translateY(-1px)}
   background:var(--tab-active);
   border:1px solid var(--stroke);
   border-top:none;
-  backdrop-filter: blur(24px) saturate(1.5);
 }
 .omni{
   position:relative;flex:1;min-width:120px;height:30px;margin:0 8px;
@@ -318,3 +317,6 @@ body.fullscreen .cats,body.fullscreen .strip,body.fullscreen .bar,body.fullscree
 .tab .audio:hover{background:var(--glass-hi)}
 .tab.muted .audio{display:block;color:var(--muted)}
 .tab.muted .audio path:last-child{d:path("M16 9l5 6M21 9l-5 6")}
+
+/* Économie : tout est en pause quand Glaze n'est pas au premier plan */
+body.idle *,body.idle *::before,body.idle *::after{animation-play-state:paused !important}

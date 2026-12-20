@@ -1,6 +1,6 @@
 'use strict';
 // Glaze — navigateur Windows basé sur Chromium (Electron)
-const { app, BrowserWindow, WebContentsView, ipcMain, session, protocol, net, Menu, clipboard, shell, nativeTheme, dialog, webContents: allWebContents, screen } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, protocol, net, Menu, clipboard, shell, nativeTheme, dialog, webContents: allWebContents, screen, Tray, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -61,7 +61,9 @@ const DEFAULT_SETTINGS = {
   adblock: true,
   hideCookies: true,
   mouseGestures: true,
-  seenWelcome: false,       // masque les bandeaux de cookies
+  seenWelcome: false,
+  background: true,         // reste prêt dans la zone de notification quand on ferme la fenêtre
+  startWithWindows: false,  // se lance discrètement à l'ouverture de session       // masque les bandeaux de cookies
   adblockAllow: ['pinterest.com', 'pinterest.fr'], // sites où le bloqueur est coupé
   winBounds: null,
   search: 'google',
@@ -155,6 +157,62 @@ const updater = require('./features/updater')(ctx);
 const importer = require('./features/import')(ctx);
 const stats = require('./features/stats')(ctx);
 
+// ---------- Arrière-plan (zone de notification) ----------
+let tray = null, quitting = false, hiddenInTray = false, trayTimer = null, trayTipShown = false;
+function trayIcon() {
+  try { return nativeImage.createFromPath(path.join(__dirname, 'assets', 'icon.png')).resize({ width: 16, height: 16, quality: 'best' }); } catch { return nativeImage.createEmpty(); }
+}
+function setupTray() {
+  if (tray) return;
+  try {
+    tray = new Tray(trayIcon());
+    tray.setToolTip('Glaze');
+    const menu = () => Menu.buildFromTemplate([
+      { label: 'Ouvrir Glaze', click: () => showWin() },
+      { label: 'Nouvel onglet', click: () => { showWin(); createTab(HOME, true); } },
+      { type: 'checkbox', label: 'Mode jeu', checked: !!settings.gameMode, click: () => setGameMode(!settings.gameMode) },
+      { type: 'separator' },
+      { label: 'Quitter Glaze', click: () => { quitting = true; app.quit(); } }
+    ]);
+    tray.on('click', () => showWin());
+    tray.on('right-click', () => tray.popUpContextMenu(menu()));
+    tray.setContextMenu(menu());
+  } catch (e) { tray = null; }
+}
+function showWin() {
+  if (!win) return;
+  hiddenInTray = false;
+  clearTimeout(trayTimer);
+  lastStateStr = ''; setTimeout(() => pushState(), 0);
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
+  const t = activeTab(); if (t && t.view) t.view.webContents.focus();
+  prepareSpare(800);
+}
+function hideToTray() {
+  if (!win) return;
+  setupTray();
+  win.hide();
+  hiddenInTray = true;
+  if (tray && !trayTipShown && process.platform === 'win32') {
+    trayTipShown = true;
+    try { tray.displayBalloon({ iconType: 'info', title: 'Glaze reste prêt', content: 'Glaze continue en arrière-plan pour s\'ouvrir instantanément. Clic droit sur son icône › Quitter pour le fermer complètement.' }); } catch {}
+  }
+  // au bout de 2 minutes cachée, on libère la mémoire (sauf ce qui joue du son et WhatsApp)
+  clearTimeout(trayTimer);
+  trayTimer = setTimeout(() => {
+    if (!hiddenInTray) return;
+    for (const t of tabs) if (t.id !== activeId && !(t.view && t.view.webContents.isCurrentlyAudible())) sleepTab(t);
+    for (const id of Object.keys(panelViews)) if (id !== 'whatsapp' && !panelViews[id].webContents.isCurrentlyAudible()) destroyPanel(id);
+    dropSpare();
+    pushState();
+  }, 120000);
+}
+function applyLoginItem() {
+  if (!app.isPackaged || process.platform !== 'win32') return;
+  try { app.setLoginItemSettings({ openAtLogin: !!settings.startWithWindows, path: process.execPath, args: ['--hidden'] }); } catch {}
+}
+
 // ---------- Fenêtre ----------
 function createWindow() {
   const isWin = process.platform === 'win32';
@@ -173,7 +231,14 @@ function createWindow() {
     }
   });
   win.loadFile(path.join(__dirname, 'ui', 'chrome.html'));
-  win.once('ready-to-show', () => { if (settings.winBounds && settings.winBounds.maximized) win.maximize(); win.show(); });
+  win.once('ready-to-show', () => {
+    if (process.argv.includes('--hidden')) { hiddenInTray = true; setupTray(); return; } // lancé avec Windows : discret
+    if (settings.winBounds && settings.winBounds.maximized) win.maximize();
+    win.show();
+  });
+  win.on('close', (e) => { if (settings.background && !quitting) { e.preventDefault(); hideToTray(); } });
+  const sendIdle = () => { if (win && !win.isDestroyed()) win.webContents.send('win-idle', !win.isFocused() || !win.isVisible() || win.isMinimized()); };
+  for (const ev of ['focus', 'blur', 'show', 'hide', 'minimize', 'restore']) win.on(ev, sendIdle);
   const keepBounds = () => { if (!win || win.isDestroyed() || win.isFullScreen()) return; settings.winBounds = { ...(win.isMaximized() ? (settings.winBounds || {}) : win.getNormalBounds()), maximized: win.isMaximized() }; };
   win.on('resized', keepBounds); win.on('moved', keepBounds); win.on('maximize', keepBounds); win.on('unmaximize', keepBounds); win.on('close', keepBounds);
   // boutons Précédent / Suivant de la souris
@@ -200,7 +265,8 @@ function createWindow() {
     for (const u of startupUrls) createTab(u, true);
     for (const u of (process.env.GLAZE_OPEN || '').split(',').filter(Boolean)) createTab(u, true);
     if (process.env.GLAZE_PANEL) setTimeout(() => togglePanel(process.env.GLAZE_PANEL), 1500);
-    restorePanels();
+    setTimeout(() => restorePanels(), 2500); // les réseaux sociaux après l'affichage
+    prepareSpare(2000);
     if (!settings.seenWelcome || process.env.GLAZE_WELCOME) setTimeout(() => openWelcome(), 700);
     if (process.env.GLAZE_FIND) setTimeout(() => { win.webContents.send('find-open'); setTimeout(() => { const t = activeTab(); t.view.webContents.findInPage(process.env.GLAZE_FIND); }, 500); }, 3500);
     if (process.env.GLAZE_READER) setTimeout(() => readerMode(), 3500);
@@ -369,7 +435,38 @@ async function checkVideo(tab) {
   } catch {}
 }
 
+// Onglet « de réserve » déjà chargé : un nouvel onglet s'ouvre instantanément
+let spareTab = null, spareTimer = null;
+function prepareSpare(delay = 1500) {
+  clearTimeout(spareTimer);
+  spareTimer = setTimeout(() => {
+    if (spareTab || !win || win.isDestroyed() || settings.gameMode || hiddenInTray) return;
+    const t = { id: 0, url: HOME, title: 'Nouvel onglet', favicon: null, loading: true, sleeping: false, lastActive: Date.now(), loadMs: 0, blocked: 0, cat: null, spare: true };
+    makeView(t);
+    t.view.webContents.loadURL(HOME).catch(() => {});
+    spareTab = t;
+  }, delay);
+}
+function dropSpare() { clearTimeout(spareTimer); if (spareTab) { try { spareTab.view.webContents.close(); } catch {} spareTab = null; } }
+function takeSpare(cat) {
+  const t = spareTab;
+  if (!t || !t.view || t.view.webContents.isDestroyed()) { spareTab = null; return null; }
+  spareTab = null;
+  t.id = nextId++; t.cat = cat || activeCat; t.spare = false; t.lastActive = Date.now();
+  prepareSpare();
+  return t;
+}
+
 function createTab(url = HOME, activate = true, cat, opts) {
+  if (url === HOME && !(opts && opts.pinned)) {
+    const sp = takeSpare(cat);
+    if (sp) {
+      let at = -1; tabs.forEach((t, i) => { if (t.cat === sp.cat) at = i; });
+      if (at >= 0) tabs.splice(at + 1, 0, sp); else tabs.push(sp);
+      if (activate) activateTab(sp.id); else pushState();
+      return sp;
+    }
+  }
   const tab = { id: nextId++, url, title: url === HOME ? 'Nouvel onglet' : url, favicon: null, loading: true, sleeping: false, lastActive: Date.now(), loadMs: 0, blocked: 0, cat: cat || activeCat };
   // insère l'onglet juste après le dernier onglet de sa catégorie
   let at = -1;
@@ -1019,6 +1116,7 @@ function setGameMode(on) {
     for (const t of tabs) if (t.id !== activeId && !(t.view && t.view.webContents.isCurrentlyAudible())) sleepTab(t);
     for (const id of Object.keys(panelViews)) if (id !== openPanel && !PANELS[id].internal && id !== 'whatsapp' && !panelViews[id].webContents.isCurrentlyAudible()) destroyPanel(id);
   }
+  if (on) dropSpare(); else prepareSpare();
   applyPriority(on);
   limits.apply();
   pushState(); broadcastInternal();
@@ -1206,12 +1304,14 @@ function contextMenu(view, p) {
 // ---------- Communication avec l'interface ----------
 let pushTimer = null;
 function schedulePush() { if (!pushTimer) pushTimer = setTimeout(() => { pushTimer = null; pushState(); }, 120); }
+let lastStateStr = '';
 function pushState() {
   if (!win || win.isDestroyed()) return;
   if (settings && settings.restoreSession) saveSession();
+  if (hiddenInTray) return; // fenêtre cachée : inutile de redessiner l'interface
   const t = activeTab();
   const wc = t && t.view && t.view.webContents;
-  win.webContents.send('state', {
+  const payload = {
     tabs: tabs.map(x => ({ id: x.id, title: x.title || x.url, url: x.url, favicon: x.favicon, loading: x.loading, sleeping: x.sleeping, audible: !!x.audible, home: x.url === HOME, cat: x.cat, split: inSplit(x.id), pinned: !!x.pinned, muted: !!x.muted })),
     split: !!(split && inSplit(activeId)),
     categories: categories.map(c => ({ ...c, count: tabs.filter(t => t.cat === c.id && t.url !== HOME).length, audible: tabs.some(t => t.cat === c.id && t.audible) })),
@@ -1244,7 +1344,11 @@ function pushState() {
       loaded: Object.keys(panelViews), badges,
       pageLeft: pageLeft()
     }
-  });
+  };
+  const str = JSON.stringify(payload);
+  if (str === lastStateStr) return; // rien n'a changé : pas d'envoi
+  lastStateStr = str;
+  win.webContents.send('state', payload);
 }
 ctx.pushNow = pushState;
 ctx.closeEmptyTab = (wc) => {
@@ -1334,6 +1438,15 @@ function registerIpc() {
     else if (item.type === 'url') { const t = activeTab(); if (t && t.url === HOME) navigate(item.url); else createTab(toUrl(item.url), true); }
     else if (item.type === 'search') { const t = activeTab(); if (t && t.url === HOME) navigate(item.q); else createTab(toUrl(item.q), true); }
   });
+  const preconnected = new Map();
+  ipcMain.on('hover-link', (e, origin) => {
+    if (typeof origin !== 'string' || !/^https?:\/\/[^/]+$/.test(origin)) return;
+    const last = preconnected.get(origin) || 0;
+    if (Date.now() - last < 30000) return;
+    preconnected.set(origin, Date.now());
+    if (preconnected.size > 300) preconnected.clear();
+    try { session.defaultSession.preconnect({ url: origin, numSockets: 1 }); } catch {}
+  });
   ipcMain.on('peek', (e, url) => { if (typeof url === 'string') openPeek(url); });
   ipcMain.on('gesture', (e, g) => {
     if (!settings.mouseGestures) return;
@@ -1371,12 +1484,15 @@ function registerIpc() {
   ipcMain.handle('in:set', (e, patch) => {
     if (!isInternal(e) || !patch || typeof patch !== 'object') return;
     const allowed = ['theme', 'anim', 'sleepMinutes', 'search', 'sidebar', 'keepPanels', 'accent', 'wallpaperBlur', 'wallpaperDim',
-      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures'];
+      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures', 'background', 'startWithWindows'];
     for (const k of allowed) if (k in patch) settings[k] = patch[k];
     if (typeof settings.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(settings.accent)) settings.accent = DEFAULT_SETTINGS.accent;
     settings.githubUser = String(settings.githubUser || '').trim().replace(/[^A-Za-z0-9-]/g, '').slice(0, 39);
     if ('adblock' in patch) setAdblock(patch.adblock);
     if ('hideCookies' in patch && blocker) reloadBlocker();
+    if ('startWithWindows' in patch) applyLoginItem();
+    if ('background' in patch && settings.background) setupTray();
+    if ('background' in patch && !settings.background && tray) { try { tray.destroy(); } catch {} tray = null; }
     if ('gameMode' in patch) setGameMode(patch.gameMode);
     if (!settings.sidebar && openPanel) hidePanel();
     nativeTheme.themeSource = settings.theme;
@@ -1524,8 +1640,7 @@ if (!gotLock) { app.quit(); }
 else {
   app.on('second-instance', (e, argv) => {
     if (!win) return;
-    if (win.isMinimized()) win.restore();
-    win.focus();
+    showWin();
     for (const u of urlsFromArgv(argv)) createTab(u, true);
   });
 
@@ -1572,14 +1687,15 @@ else {
     registerIpc();
     createWindow();
     setupBlocker();
-    limits.start();
-    stats.start();
+    setTimeout(() => { limits.start(); stats.start(); }, 4000);
+    if (settings.background) setupTray();
+    applyLoginItem();
     updater.start();
-    ensureStartMenuShortcut();
+    setTimeout(() => ensureStartMenuShortcut(), 8000);
   });
 
-  app.on('window-all-closed', () => app.quit());
-  app.on('before-quit', () => { stats.flush(); for (const k of Object.keys(saveTimers)) clearTimeout(saveTimers[k]); if (settings.restoreSession) saveSession(true); else writeJSON('session.json', null, true); saveCategories(); writeJSON('categories.json', { categories, activeCat }, true); writeJSON('settings.json', settings, true); writeJSON('history.json', history, true); writeJSON('bookmarks.json', bookmarks, true); });
+  app.on('window-all-closed', () => { if (!settings.background || quitting) app.quit(); });
+  app.on('before-quit', () => { quitting = true; stats.flush(); for (const k of Object.keys(saveTimers)) clearTimeout(saveTimers[k]); if (settings.restoreSession) saveSession(true); else writeJSON('session.json', null, true); saveCategories(); writeJSON('categories.json', { categories, activeCat }, true); writeJSON('settings.json', settings, true); writeJSON('history.json', history, true); writeJSON('bookmarks.json', bookmarks, true); });
   app.on('will-quit', () => updater.onQuit());
   app.on('web-contents-created', (e, wc) => { wc.on('will-attach-webview', (ev) => ev.preventDefault()); });
 }

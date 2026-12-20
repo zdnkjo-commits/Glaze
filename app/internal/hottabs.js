@@ -68,4 +68,4 @@ $('killTop').onclick = async () => {
 
 Aero.load().then(refresh);
 window.aerogel.onUpdate(() => Aero.load());
-setInterval(refresh, 2000);
+Aero.every(2000, refresh);

@@ -41,5 +41,5 @@ $('reset').onclick = async () => {
   if (await window.aerogel.confirm({ icon: 'trash', title: 'Remettre les statistiques à zéro ?', message: 'Le temps passé, les pubs bloquées et la mémoire économisée seront effacés.', ok: 'Remettre à zéro', danger: true })) { await window.aerogel.statsReset(); draw(); }
 };
 window.aerogel.onUpdate(() => Aero.load());
-setInterval(draw, 15000);
+Aero.every(15000, draw);
 draw();

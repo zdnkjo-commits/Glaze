@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const tabsEl = $('tabs');
 const omni = $('omni');
 let state = null;
+let winIdle = false;
 let editing = false;
 let lastLoading = false;
 let lastBookmarked = false;
@@ -100,7 +101,7 @@ function fmtMs(ms) {
 
 function render(s) {
   state = s;
-  document.body.className = `theme-${s.settings.theme} anim-${s.settings.anim}${s.settings.gameMode ? ' game' : ''}`;
+  document.body.className = `theme-${s.settings.theme} anim-${s.settings.anim}${s.settings.gameMode ? ' game' : ''}${winIdle ? ' idle' : ''}`;
   renderTabs(s);
   $('back').disabled = !s.canBack;
   $('forward').disabled = !s.canForward;
@@ -406,3 +407,6 @@ window.aero.onState((s) => { if (lastFindTab !== null && s.activeId !== lastFind
 
 // flash blanc rapide pour une capture d'écran
 window.aero.onFlash(() => { const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:.7;pointer-events:none;transition:opacity .4s;z-index:99'; document.body.appendChild(f); requestAnimationFrame(() => { f.style.opacity = '0'; }); setTimeout(() => f.remove(), 450); Sfx.play('success'); });
+
+// pause des animations quand Glaze n'est pas au premier plan
+window.aero.onWinIdle((idle) => { winIdle = !!idle; document.body.classList.toggle('idle', winIdle); });

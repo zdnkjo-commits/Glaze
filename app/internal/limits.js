@@ -39,4 +39,4 @@ document.querySelectorAll('input[type=range]').forEach(r => {
 });
 Aero.load().then(tick);
 window.aerogel.onUpdate(() => Aero.load());
-setInterval(tick, 2000);
+Aero.every(2000, tick);

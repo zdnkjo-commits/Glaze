@@ -2,7 +2,7 @@
 :root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
 body.theme-dark{
   --bg:#0b1330; --bg2:#101c44;
-  --glass:rgba(255,255,255,.07); --glass-hi:rgba(255,255,255,.12);
+  --glass:rgba(255,255,255,.075); --glass-hi:rgba(255,255,255,.12);
   --stroke:rgba(255,255,255,.12); --stroke-hi:rgba(255,255,255,.24);
   --text:#eef3ff; --muted:#a9b6d6; --accent:#6f9bff; --accent2:#47d7ff;
   --o1:#3e5fff; --o2:#1fb6ff; --o3:#8a5cff; --good:#4fe0a6; --shadow:rgba(0,0,0,.35);
@@ -34,10 +34,11 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 .orbs{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-.orbs i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
-.orbs .o1{width:560px;height:560px;left:-140px;top:10%;background:var(--o1)}
-.orbs .o2{width:480px;height:480px;right:-120px;top:-120px;background:var(--o2);opacity:.4}
-.orbs .o3{width:440px;height:440px;right:15%;bottom:-220px;background:var(--o3);opacity:.45}
+.orbs{contain:strict}
+.orbs i{position:absolute;border-radius:50%;opacity:.55;background:radial-gradient(closest-side,var(--c,#3e5fff),transparent) !important;will-change:transform;transform:translateZ(0)}
+.orbs .o1{width:900px;height:900px;left:-340px;top:-10%;--c:var(--o1)}
+.orbs .o2{width:780px;height:780px;right:-300px;top:-300px;--c:var(--o2);opacity:.4}
+.orbs .o3{width:740px;height:740px;right:5%;bottom:-420px;--c:var(--o3);opacity:.45}
 body.anim-spectacular .orbs .o1{animation:f1 16s ease-in-out infinite alternate}
 body.anim-spectacular .orbs .o2{animation:f2 20s ease-in-out infinite alternate}
 body.anim-spectacular .orbs .o3{animation:f3 18s ease-in-out infinite alternate}
@@ -52,7 +53,6 @@ main{position:relative;z-index:1}
 .glass{
   background:var(--glass);
   border:1px solid var(--stroke);
-  backdrop-filter:blur(22px) saturate(1.5);
   box-shadow:0 1px 0 var(--stroke-hi) inset, 0 20px 50px -20px var(--shadow);
 }
 
@@ -197,3 +197,6 @@ body.haswall .clock{color:rgba(255,255,255,.85)}
 .mono{font-family:Consolas,"Cascadia Mono",monospace;letter-spacing:.04em}
 [hidden]{display:none !important}
 .btn:disabled{opacity:.45;pointer-events:none}
+
+/* Économie : animations en pause quand la fenêtre n'est pas au premier plan */
+body.idle *,body.idle *::before,body.idle *::after{animation-play-state:paused !important}

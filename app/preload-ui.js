@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('aero', {
   panel: send('ui:panel'),
   pip: send('ui:pip'),
   mute: send('ui:mute'),
+  onWinIdle: (fn) => ipcRenderer.on('win-idle', (e, v) => fn(v)),
   onFlash: (fn) => ipcRenderer.on('flash', () => fn()),
   shield: send('ui:shield'),
   find: send('ui:find'),

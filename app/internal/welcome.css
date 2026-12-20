@@ -16,7 +16,7 @@ body.anim-spectacular .orbs i{animation-duration:9s !important}
 kbd{font:700 .7em/1 inherit;font-family:inherit;padding:.25em .5em;border-radius:.35em;border:1px solid var(--stroke-hi);background:var(--glass-hi);vertical-align:.12em}
 
 /* fenêtre factice */
-.mock{position:relative;width:min(720px,86vw);border-radius:22px;background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(24px);box-shadow:0 1px 0 var(--stroke-hi) inset,0 40px 80px -30px rgba(0,0,0,.6)}
+.mock{position:relative;width:min(720px,86vw);border-radius:22px;background:var(--glass);border:1px solid var(--stroke);box-shadow:0 1px 0 var(--stroke-hi) inset,0 40px 80px -30px rgba(0,0,0,.6)}
 .scene.on .mock{animation:mIn .9s var(--spring) .15s both}
 @keyframes mIn{from{opacity:0;transform:translateY(40px) scale(.92)}}
 

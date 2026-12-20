@@ -47,5 +47,5 @@ $('folder').onclick = () => window.aerogel.dl.folder();
 $('clear').onclick = async () => { await window.aerogel.dl.clear(); draw(); };
 let t = 0;
 window.aerogel.onUpdate(() => { const now = Date.now(); if (now - t > 400) { t = now; draw(); } });
-setInterval(draw, 1500);
+Aero.every(1500, draw);
 draw();

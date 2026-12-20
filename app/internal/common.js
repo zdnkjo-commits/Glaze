@@ -32,6 +32,8 @@
       const u = ['o', 'Ko', 'Mo', 'Go']; let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; }
       return (i ? b.toFixed(b < 10 ? 1 : 0) : b).toString().replace('.', ',') + ' ' + u[i];
     },
+    // minuterie qui ne tourne que si la page est visible (économise le processeur)
+    every(ms, fn) { return setInterval(() => { if (!document.hidden) fn(); }, ms); },
     toast(msg) {
       let t = document.getElementById('toast');
       if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast glass'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
@@ -39,4 +41,13 @@
       clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
     }
   };
+})();
+
+// Animations en pause quand la fenêtre de Glaze n'est pas au premier plan ou que la page est cachée
+(function () {
+  const set = () => document.body && document.body.classList.toggle('idle', document.hidden || !document.hasFocus());
+  addEventListener('blur', set); addEventListener('focus', set); document.addEventListener('visibilitychange', set);
+  // garde la classe après chaque changement de thème (Aero.load réécrit la classe du body)
+  const orig = window.Aero.load.bind(window.Aero);
+  window.Aero.load = async function () { const d = await orig(); set(); return d; };
 })();

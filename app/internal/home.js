@@ -97,6 +97,6 @@ $('addCard').addEventListener('submit', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('addform').classList.remove('show'); });
 
 window.aerogel.onUpdate(render);
-tick(); setInterval(tick, 10000);
-setInterval(render, 5000);
+tick(); Aero.every(10000, tick);
+Aero.every(5000, render);
 render();

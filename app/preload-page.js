@@ -170,6 +170,15 @@ if (location.protocol === 'glaze:') {
   }, true);
   document.addEventListener('contextmenu', (e) => { if (Date.now() - gestureDone < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
+  // Survol d'un lien : on prépare la connexion au site pour que le clic soit instantané
+  let hoverT = null;
+  document.addEventListener('mouseover', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    clearTimeout(hoverT);
+    if (!a || !/^https?:/i.test(a.href)) return;
+    hoverT = setTimeout(() => { try { const u = new URL(a.href); if (u.origin !== location.origin) ipcRenderer.send('hover-link', u.origin); } catch {} }, 90);
+  }, { capture: true, passive: true });
+
   // Maj + clic sur un lien : aperçu sans quitter la page
   document.addEventListener('click', (e) => {
     if (!e.shiftKey || e.button !== 0 || e.ctrlKey || e.altKey) return;
