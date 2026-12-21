@@ -1,0 +1,24 @@
+name: Tester l'annonce Discord
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'test = message de test, version = réannoncer la dernière version'
+        required: true
+        default: 'test'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Envoyer
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          V=$(node -p "require('./app/package.json').version")
+          if [ "${{ github.event.inputs.mode }}" = "test" ]; then node tools/discord.js "$V" test; else node tools/discord.js "$V"; fi

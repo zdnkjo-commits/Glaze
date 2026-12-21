@@ -86,3 +86,9 @@ jobs:
           files: |
             installer/out/Glaze-Setup-${{ steps.v.outputs.version }}.exe
             installer/out/Glaze-Setup-${{ steps.v.outputs.version }}.exe.sha256
+
+      - name: Annoncer la version sur Discord
+        shell: bash
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: node tools/discord.js "${{ steps.v.outputs.version }}"
