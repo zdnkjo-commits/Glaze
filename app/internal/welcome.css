@@ -23,11 +23,14 @@ kbd{font-weight:700;font-size:.7em;line-height:1;font-family:inherit;padding:.25
 /* 0 · logo */
 .logo-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
 .orb{width:150px;height:150px;fill:none;stroke:url(#g);stroke-linecap:round;filter:drop-shadow(0 0 30px var(--accent))}
-.orb .ring{stroke-width:8;stroke-dasharray:277;stroke-dashoffset:277}
-.orb .arc{stroke-width:6;stroke-dasharray:90;stroke-dashoffset:90}
+.orb .ring{stroke-width:6;stroke-linejoin:round;stroke-dasharray:277;stroke-dashoffset:277}
+.orb .gem{fill:url(#g);stroke:none;opacity:0}
+.scene.on .orb .gem{animation:gemIn 0.5s var(--ease) 0.7s forwards}
+@keyframes gemIn{from{opacity:0;transform:scale(.85);transform-origin:80px 86px}to{opacity:1;transform:none;transform-origin:80px 86px}}
+.orb .arc{stroke-width:2;stroke:#fff;fill:#fff;fill-opacity:0;stroke-dasharray:90;stroke-dashoffset:90}
+.scene.on .orb .a1{fill-opacity:.55}
 .scene.on .orb .ring{animation:draw 0.78s var(--ease) 0.06s forwards}
-.scene.on .orb .a1{animation:draw 0.54s var(--ease) 0.48s forwards}
-.scene.on .orb .a2{animation:draw 0.54s var(--ease) 0.6s forwards}
+.scene.on .orb .a1{animation:draw 0.54s var(--ease) 1s forwards}
 .scene.on .orb{animation:spinIn 0.96s var(--ease) both}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes spinIn{from{transform:rotate(-120deg) scale(.6)}}
@@ -149,6 +152,7 @@ kbd{font-weight:700;font-size:.7em;line-height:1;font-family:inherit;padding:.25
   .scene{transition:opacity .2s}
   .scene *{animation:none !important}
   .orb .ring,.orb .arc,.shield .check{stroke-dashoffset:0}
+  .orb .gem{opacity:1}
   .res,.ad{opacity:1}
   .gauge .fill{stroke-dashoffset:40}
 }

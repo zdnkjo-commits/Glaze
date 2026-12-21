@@ -72,7 +72,7 @@ body.game .aurora i{animation:none !important}
 /* ---- Barre d'onglets ---- */
 .strip{position:relative;height:40px;display:flex;align-items:flex-end;padding-left:12px;-webkit-app-region:drag}
 .logo{height:36px;width:30px;display:flex;align-items:center;justify-content:center;margin-right:4px}
-.logo svg{width:20px;height:20px;stroke:none}
+.logo svg{width:22px;height:20px;filter:drop-shadow(0 0 6px rgba(95,208,255,.35))}
 .tabs{display:flex;align-items:flex-end;gap:4px;min-width:0;flex:0 1 auto;height:36px}
 .drag{flex:1;height:100%}
 .tab{
