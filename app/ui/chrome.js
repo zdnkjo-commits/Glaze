@@ -137,6 +137,8 @@ function render(s) {
 
   $('blocked').textContent = !s.settings.adblock ? 'off' : (s.siteAllowed ? 'off' : s.blockedTab);
   $('shield').classList.toggle('allowed', !!s.siteAllowed);
+  $('vpn').classList.toggle('on', !!(s.vpn && s.vpn.on));
+  $('vpn').title = s.vpn && s.vpn.on ? `VPN (bêta) activé : ${s.vpn.name}` : 'VPN (bêta) désactivé';
   document.body.classList.toggle('fullscreen', !!s.fullscreen);
   $('shield').classList.toggle('off', !s.settings.adblock);
   $('shield').title = s.siteAllowed ? 'Bloqueur coupé sur ce site (clic pour changer)' : s.settings.adblock ? `${s.blockedTab} pubs/traqueurs bloqués sur cette page · ${s.blockedTotal} depuis l'ouverture` : 'Bloqueur désactivé';
@@ -224,6 +226,7 @@ $('game').onclick = () => window.aero.game();
 $('historyBtn').onclick = () => window.aero.open('glaze://history/');
 $('settingsBtn').onclick = () => window.aero.open('glaze://settings/');
 $('shield').onclick = () => window.aero.shield();
+$('vpn').onclick = () => window.aero.vpn();
 $('wMin').onclick = () => window.aero.min();
 $('wMax').onclick = () => window.aero.max();
 $('wClose').onclick = () => window.aero.quit();

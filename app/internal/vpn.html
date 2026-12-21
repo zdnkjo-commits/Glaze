@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: glaze:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>VPN (bêta)</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.beta{display:inline-block;vertical-align:middle;margin-left:10px;font-size:11px;font-weight:800;letter-spacing:.08em;padding:4px 8px;border-radius:8px;background:linear-gradient(135deg,#ffb454,#ff7a59);color:#1a1020}
+.srv{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--stroke)}
+.srv:first-child{border-top:0}
+.srv .pick{width:20px;height:20px;border-radius:50%;border:2px solid var(--stroke-hi);flex:none;background:none;cursor:pointer;transition:border-color .2s,background .2s,transform .2s var(--spring)}
+.srv .pick:hover{transform:scale(1.12)}
+.srv.act .pick{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 45%,transparent 50%)}
+.srv .nm{flex:1;min-width:0}.srv .nm b{display:block}.srv .nm span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .full{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msg{margin:10px 0 0;font-size:13px;min-height:18px}.msg.err{color:#ff6b7d}.msg.ok{color:var(--good)}
+.warn{display:flex;gap:10px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.big{font-size:22px;font-weight:800;margin:2px 0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--muted)}.dot.on{background:var(--good);box-shadow:0 0 10px var(--good)}
+</style>
+</head>
+<body class="theme-dark anim-subtle">
+<div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<main class="page">
+  <h1>VPN<span class="beta">BÊTA</span></h1>
+  <p class="sub">Fais passer la navigation de Glaze par un serveur de ton choix, comme le VPN d'Opera.</p>
+
+  <section class="glass card rise" style="margin-bottom:14px">
+    <div class="set" style="padding:0;border:0">
+      <div><h3><span class="dot" id="dot"></span><span id="state">VPN désactivé</span></h3><p id="stateSub">Ajoute un serveur ci-dessous pour pouvoir l'activer.</p></div>
+      <button class="switch" role="switch" id="onoff" aria-label="Activer le VPN" aria-checked="false"></button>
+    </div>
+  </section>
+
+  <section class="glass card rise" style="margin-bottom:14px;animation-delay:.05s">
+    <h3 style="margin:0 0 4px">Mes serveurs</h3>
+    <div id="list"></div>
+    <p class="status" id="empty" style="margin:6px 0 0">Aucun serveur pour l'instant.</p>
+  </section>
+
+  <section class="glass card rise" style="margin-bottom:14px;animation-delay:.1s">
+    <h3 style="margin:0 0 12px" id="formTitle">Ajouter un serveur</h3>
+    <div class="grid">
+      <label class="field full">Nom<input id="fName" placeholder="Mon serveur" maxlength="40" autocomplete="off"></label>
+      <label class="field">Type<select id="fScheme"><option value="http">HTTP</option><option value="https">HTTPS</option><option value="socks5">SOCKS5 (sans identifiant)</option></select></label>
+      <label class="field">Port<input id="fPort" inputmode="numeric" placeholder="8080" autocomplete="off"></label>
+      <label class="field full">Adresse du serveur<input id="fHost" placeholder="proxy.exemple.com" autocomplete="off" spellcheck="false"></label>
+      <label class="field">Identifiant (facultatif)<input id="fUser" autocomplete="off" spellcheck="false"></label>
+      <label class="field">Mot de passe<input id="fPass" type="password" autocomplete="new-password"></label>
+    </div>
+    <p class="msg" id="fMsg"></p>
+    <div class="row"><button class="btn primary" id="fSave">Ajouter</button><button class="btn" id="fCancel" hidden>Annuler</button></div>
+  </section>
+
+  <section class="glass card rise" style="margin-bottom:14px;animation-delay:.15s">
+    <h3 style="margin:0 0 4px">Vérifier mon adresse IP</h3>
+    <p class="status" style="margin:0 0 4px">Glaze demande à Cloudflare quelle adresse les sites voient. Rien n'est envoyé tant que tu ne cliques pas.</p>
+    <div class="big" id="ipOut">…</div>
+    <p class="status" id="ipSub" style="margin:0"></p>
+    <div class="row"><button class="btn" id="ipBtn">Vérifier maintenant</button></div>
+  </section>
+
+  <section class="glass card rise" style="animation-delay:.2s">
+    <h3 style="margin:0 0 8px">À savoir (version bêta)</h3>
+    <div class="warn"><span>•</span><span>Le VPN ne protège que la navigation dans Glaze, pas les autres programmes de ton PC.</span></div>
+    <div class="warn"><span>•</span><span>Glaze ne fournit pas de serveurs : tu utilises le tien ou celui d'un fournisseur qui te donne une adresse de proxy.</span></div>
+    <div class="warn"><span>•</span><span>Si le serveur ne répond pas, les pages ne se chargent pas. C'est voulu, pour ne jamais te faire passer sans protection par erreur.</span></div>
+    <div class="warn"><span>•</span><span>Le mot de passe est chiffré par Windows. Ton fournisseur voit ce que tu fais : choisis-en un de confiance.</span></div>
+    <div class="warn"><span>•</span><span>Ce n'est pas une garantie d'anonymat total. Dis-nous si quelque chose cloche, c'est une bêta.</span></div>
+  </section>
+</main>
+<script src="common.js"></script>
+<script src="vpn.js"></script>
+</body>
+</html>

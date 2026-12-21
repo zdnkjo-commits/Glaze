@@ -4,7 +4,7 @@ const ACTIONS = [
   ['newtab', 'Nouvel onglet', 'Ctrl+T', 'onglet nouveau'], ['game', 'Mode jeu (activer / couper)', 'Ctrl+Maj+G', 'jeu gaming gamer performance'],
   ['split', 'Écran partagé (activer / quitter)', 'Ctrl+Maj+S', 'split diviser deux côte'], ['newcat', 'Nouvelle catégorie', '', 'catégorie groupe'],
   ['sleepall', 'Mettre en veille tous les onglets de fond', '', 'veille mémoire ram libérer'], ['reopen', 'Rouvrir l\'onglet fermé', 'Ctrl+Maj+T', 'restaurer annuler'],
-  ['pip', 'Lecteur flottant', 'Ctrl+Maj+P', 'vidéo pip picture'], ['theme', 'Changer de thème (sombre / clair)', '', 'thème dark light nuit'],
+  ['vpn', 'VPN (bêta)', '', 'proxy vpn ip confidentialité'], ['pip', 'Lecteur flottant', 'Ctrl+Maj+P', 'vidéo pip picture'], ['theme', 'Changer de thème (sombre / clair)', '', 'thème dark light nuit'],
   ['history', 'Historique', 'Ctrl+H', ''], ['downloads', 'Téléchargements', 'Ctrl+J', ''], ['bookmarks', 'Favoris', '', 'marque-pages'],
   ['reader', 'Mode lecture (+ lecture à voix haute)', 'F9', 'lire article reader voix audio'], ['translate', 'Traduire la page en français', '', 'traduction anglais langue'],
   ['shot', 'Capture d\'écran', 'Ctrl+Maj+X', 'screenshot image photo'], ['pin', 'Épingler / détacher l\'onglet', '', 'pin fixer'], ['mute', 'Couper / remettre le son de l\'onglet', '', 'muet audio son'],

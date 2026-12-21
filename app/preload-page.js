@@ -35,6 +35,7 @@ if (location.protocol === 'glaze:') {
     pickWallpaper: inv('in:pick-wallpaper'),
     clearWallpaper: inv('in:clear-wallpaper'),
     limitsStats: inv('in:limits-stats'),
+    vpn: { get: inv('in:vpn-get'), toggle: inv('in:vpn-toggle'), select: inv('in:vpn-select'), save: inv('in:vpn-save'), del: inv('in:vpn-del'), ip: inv('in:vpn-ip') },
     updateCheck: inv('in:update-check'),
     updateInstall: inv('in:update-install'),
     dl: {

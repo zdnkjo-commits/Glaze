@@ -1,14 +1,12 @@
-🎨 **Visuel**
-• Plus de pages à moitié transparentes
-• Police corrigée dans la barre d'adresse et les fenêtres
-• Nouveau bouton arc-en-ciel 🌈 pour ta couleur perso
-
-⚙️ **Technique**
-• Nouvel onglet toujours au bon thème
-• Chiffres de l'accueil à jour en direct
+🌍 **Nouveau : VPN (bêta)**
+• Bouton globe dans la barre d'outils, activable en 1 clic
+• Ajoute tes serveurs (HTTP, HTTPS, SOCKS5)
+• Vérifie ton adresse IP et ton pays
 
 🔒 **Sécurité**
-• Fini la fausse alerte « stockage » des captchas
+• Pas de fuite d'IP par WebRTC
+• Mot de passe chiffré par Windows
 
-🔄 **Mises à jour**
-• Elles s'installent toutes seules quand Glaze est rangé près de l'horloge
+⚠️ **Bêta**
+• Protège seulement Glaze, pas tout le PC
+• Pas de serveurs fournis pour l'instant : utilise le tien

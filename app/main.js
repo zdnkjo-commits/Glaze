@@ -280,6 +280,7 @@ const limits = require('./features/limits')(ctx);
 const updater = require('./features/updater')(ctx);
 const importer = require('./features/import')(ctx);
 const stats = require('./features/stats')(ctx);
+const vpn = require('./features/vpn')(ctx);
 
 // ---------- Arrière-plan (zone de notification) ----------
 let hiddenSince = 0;
@@ -943,7 +944,7 @@ const PAL_ACTIONS = {
   stats: () => openInternal('glaze://stats/'), passwords: () => openInternal('glaze://passwords/'), bookmarks: () => openInternal('glaze://bookmarks/'),
   newcat: () => { const id = addCategory(); win.webContents.send('rename-cat', id); }, sleepall: () => { for (const t of tabs) if (t.id !== activeId) sleepTab(t); pushState(); },
   theme: () => { settings.theme = settings.theme === 'dark' ? 'light' : 'dark'; nativeTheme.themeSource = settings.theme; ctx.saveSettings(); pushState(); broadcastInternal(); },
-  reopen: () => reopenClosed(), pip: () => togglePip(activeTab()),
+  vpn: () => openInternal('glaze://vpn/'), reopen: () => reopenClosed(), pip: () => togglePip(activeTab()),
   welcome: () => openWelcome(), shot: () => screenshot(), translate: () => translatePage(), reader: () => readerMode(), pin: () => { if (activeId) togglePin(activeId); }, mute: () => { if (activeId) toggleMute(activeId); }
 };
 function handleShortcutAction(a) {
@@ -1326,6 +1327,22 @@ function toggleSiteAllowed(url) {
   ctx.saveSettings();
   pushState(); broadcastInternal();
 }
+function vpnMenu() {
+  if (!win) return;
+  const v = vpn.view(), st = vpn.status();
+  const t = [{ label: 'VPN (bêta)', enabled: false }];
+  if (!v.servers.length) {
+    t.push({ label: 'Aucun serveur : ajouter un serveur…', click: () => openInternal('glaze://vpn/') });
+  } else {
+    t.push({ type: 'checkbox', label: st.on ? `Activé : ${st.name}` : 'Activer le VPN', checked: st.on, click: () => vpn.setOn(!st.on) });
+    t.push({ type: 'separator' });
+    for (const s of v.servers) t.push({ type: 'radio', label: s.name, checked: s.id === v.active, click: () => vpn.select(s.id) });
+    t.push({ type: 'separator' }, { label: 'Gérer les serveurs et vérifier mon adresse IP…', click: () => openInternal('glaze://vpn/') });
+  }
+  t.push({ type: 'separator' }, { label: 'Ne protège que la navigation dans Glaze', enabled: false });
+  Menu.buildFromTemplate(t).popup({ window: win });
+}
+
 function shieldMenu() {
   const t = activeTab();
   const url = t ? t.url : '';
@@ -1468,6 +1485,7 @@ function pushState() {
     siteAllowed: !!(t && /^https?:/.test(t.url) && siteAllowed(t.url)),
     fullscreen: htmlFull,
     blockedTotal,
+    vpn: vpn.status(),
     bookmarked: t ? isBookmarked(t.url) : false,
     secure: !!(t && (/^https:/.test(t.url) || (/^glaze:/.test(t.url) && !t.url.startsWith('glaze://error')))),
     video: !!(t && t.video),
@@ -1753,6 +1771,8 @@ function registerIpc() {
   downloads.registerIpc(ipcMain);
   passwords.registerIpc(ipcMain);
   limits.registerIpc(ipcMain);
+  vpn.registerIpc(ipcMain);
+  ipcMain.on('ui:vpn', () => vpnMenu());
   updater.registerIpc(ipcMain);
   importer.registerIpc(ipcMain);
   stats.registerIpc(ipcMain);
@@ -1825,6 +1845,7 @@ else {
       return net.fetch(pathToFileURL(full).toString());
     });
 
+    vpn.start(); // avant tout chargement de page : le VPN doit être actif dès le début
     setupPermissions(session.defaultSession);
     setupGoogleSignIn(session.defaultSession);
     try { session.defaultSession.setSpellCheckerLanguages(['fr', 'en-US']); } catch {}

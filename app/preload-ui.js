@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('aero', {
   onWinIdle: (fn) => ipcRenderer.on('win-idle', (e, v) => fn(v)),
   onFlash: (fn) => ipcRenderer.on('flash', () => fn()),
   shield: send('ui:shield'),
+  vpn: send('ui:vpn'),
   find: send('ui:find'),
   findStop: send('ui:find-stop'),
   omniFocus: send('ui:omni-focus'),
