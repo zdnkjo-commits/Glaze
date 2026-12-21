@@ -9,6 +9,15 @@ module.exports = (ctx) => {
   const items = new Map();
   let seq = 1;
   let completedCount = 0;
+  // Empreinte SHA-256 du fichier : VirusTotal montre l'analyse sans envoyer le fichier
+  function checkVT(d) {
+    if (d.sha256) return ctx.openVirusTotal(ctx.vtForHash(d.sha256));
+    const h = require('crypto').createHash('sha256');
+    const st = fs.createReadStream(d.path);
+    st.on('data', (c) => h.update(c));
+    st.on('error', () => ctx.openVirusTotal());
+    st.on('end', () => { d.sha256 = h.digest('hex'); persist(); ctx.openVirusTotal(ctx.vtForHash(d.sha256)); });
+  }
 
   function persist() { ctx.writeJSON('downloads.json', list.filter(d => d.state !== 'progressing').slice(0, 200)); }
 
@@ -50,10 +59,11 @@ module.exports = (ctx) => {
         if (state === 'completed') {
           completedCount++;
           if (ctx.win && !ctx.win.isFocused()) ctx.win.flashFrame(true);
+          const risky = /\.(exe|msi|bat|cmd|ps1|scr|vbs|js|jar|zip|rar|7z|apk|dll|iso)$/i.test(d.filename);
           ctx.addNotice({
             key: 'dl', icon: 'download', text: `${d.filename} est téléchargé`, timeout: 9000,
-            actions: [{ id: 'open', label: 'Ouvrir', primary: true }, { id: 'folder', label: 'Afficher' }],
-            onAction: (a) => { if (a === 'open') shell.openPath(d.path); else shell.showItemInFolder(d.path); }
+            actions: [{ id: 'open', label: 'Ouvrir', primary: !risky }, { id: 'folder', label: 'Afficher' }, ...(risky ? [{ id: 'vt', label: 'Vérifier (VirusTotal)', primary: true }] : [])],
+            onAction: (a) => { if (a === 'open') shell.openPath(d.path); else if (a === 'vt') checkVT(d); else shell.showItemInFolder(d.path); }
           });
         }
         persist(); ctx.pushState(); ctx.broadcastInternal();
@@ -71,6 +81,7 @@ module.exports = (ctx) => {
 
   function registerIpc(ipcMain) {
     const guard = (fn) => (e, ...a) => (ctx.isInternal(e) ? fn(...a) : null);
+    ipcMain.handle('in:dl-vt', guard((id) => { const d = list.find(x => x.id === id); if (d) checkVT(d); }));
     ipcMain.handle('in:dl-list', guard(() => list.map(d => ({ ...d, exists: d.state === 'completed' ? fs.existsSync(d.path) : true }))));
     ipcMain.handle('in:dl-open', guard((id) => { const d = list.find(x => x.id === id); if (d) shell.openPath(d.path); }));
     ipcMain.handle('in:dl-show', guard((id) => { const d = list.find(x => x.id === id); if (d) shell.showItemInFolder(d.path); }));

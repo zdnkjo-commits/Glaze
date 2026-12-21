@@ -39,7 +39,7 @@ if (location.protocol === 'glaze:') {
     updateInstall: inv('in:update-install'),
     dl: {
       list: inv('in:dl-list'), open: inv('in:dl-open'), show: inv('in:dl-show'), folder: inv('in:dl-folder'),
-      cancel: inv('in:dl-cancel'), pause: inv('in:dl-pause'), retry: inv('in:dl-retry'), remove: inv('in:dl-remove'), clear: inv('in:dl-clear')
+      cancel: inv('in:dl-cancel'), pause: inv('in:dl-pause'), retry: inv('in:dl-retry'), remove: inv('in:dl-remove'), clear: inv('in:dl-clear'), vt: inv('in:dl-vt')
     },
     pw: {
       list: inv('in:pw-list'), reveal: inv('in:pw-reveal'), copy: inv('in:pw-copy'), remove: inv('in:pw-delete'),

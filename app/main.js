@@ -101,6 +101,7 @@ const PANELS = {
   facebook:  { title: 'Facebook',  url: 'https://www.facebook.com/',  width: 420, mobile: true },
   youtube:   { title: 'YouTube',   url: 'https://m.youtube.com/',     width: 440, mobile: true },
   whatsapp:  { title: 'WhatsApp',  url: 'https://web.whatsapp.com/',  width: 560, mobile: false },
+  virustotal: { title: 'VirusTotal', url: 'https://www.virustotal.com/gui/home/upload', width: 640, mobile: false },
   hottabs:   { title: 'Onglets gourmands', url: 'glaze://hottabs/', width: 400, internal: true },
   limits:    { title: 'Limiteurs', url: 'glaze://limits/', width: 400, internal: true },
   notes:     { title: 'Bloc-notes', url: 'glaze://notes/', width: 380, internal: true, keep: true }
@@ -257,6 +258,7 @@ function pidMemMB(pid) { const m = appMetrics().find(x => x.pid === pid); return
 
 // Contexte partagé avec les modules
 const ctx = {
+  openVirusTotal: (t) => openVirusTotal(t), vtForHash: (h) => vtForHash(h),
   get win() { return win; }, get settings() { return settings; }, get tabs() { return tabs; },
   get activeId() { return activeId; }, get panelViews() { return panelViews; }, get openPanel() { return openPanel; },
   get bookmarks() { return bookmarks; }, set bookmarks(v) { bookmarks = v; },
@@ -1111,6 +1113,18 @@ function hidePanel() {
   if (PANELS[id].internal) destroyPanel(id);
   else if (panelViews[id]) { try { win.contentView.removeChildView(panelViews[id]); } catch {} }
 }
+// Ouvre VirusTotal dans la barre latérale sur une adresse précise (fichier, lien ou site)
+function openVirusTotal(target) {
+  if (!win) return;
+  if ((settings.sideHidden || []).includes('virustotal')) { settings.sideHidden = settings.sideHidden.filter(x => x !== 'virustotal'); ctx.saveSettings(); }
+  if (!settings.sidebar) { settings.sidebar = true; ctx.saveSettings(); }
+  if (openPanel !== 'virustotal') togglePanel('virustotal');
+  const v = ensurePanel('virustotal');
+  v.webContents.loadURL(target || PANELS.virustotal.url).catch(() => {});
+}
+function vtForUrl(u) { return 'https://www.virustotal.com/gui/search/' + encodeURIComponent(encodeURIComponent(u)); }
+function vtForHash(h) { return 'https://www.virustotal.com/gui/file/' + h; }
+
 function togglePanel(id) {
   if (!PANELS[id] || !win) return;
   if (openPanel === id) { hidePanel(); layout(); pushState(); return; }
@@ -1318,6 +1332,7 @@ function shieldMenu() {
     items.push({ label: allowed ? `Bloqueur coupé sur ${h}` : `${t.blocked || 0} pubs et traqueurs bloqués ici`, enabled: false });
     items.push({ type: 'checkbox', label: `Bloquer les pubs sur ${h}`, checked: !allowed, click: () => { toggleSiteAllowed(url); if (t.view) t.view.webContents.reload(); } });
   }
+  if (web) items.push({ label: `Analyser ${h} avec VirusTotal`, click: () => openVirusTotal(vtForUrl(url)) });
   items.push({ type: 'separator' });
   items.push({ type: 'checkbox', label: 'Bloqueur activé', checked: !!settings.adblock, click: () => { setAdblock(!settings.adblock); pushState(); broadcastInternal(); if (t && t.view) t.view.webContents.reload(); } });
   items.push({ label: 'Statistiques…', click: () => openInternal('glaze://stats/') });
@@ -1388,6 +1403,7 @@ function contextMenu(view, p) {
     items.push({ label: 'Ouvrir le lien dans un nouvel onglet', click: () => createTab(p.linkURL, false) });
     items.push({ label: 'Copier l\'adresse du lien', click: () => clipboard.writeText(p.linkURL) });
     items.push({ label: 'Télécharger le lien', click: () => wc.downloadURL(p.linkURL) });
+    if (/^https?:/i.test(p.linkURL)) items.push({ label: 'Analyser le lien avec VirusTotal', click: () => openVirusTotal(vtForUrl(p.linkURL)) });
     items.push({ type: 'separator' });
   }
   if (p.mediaType === 'image' && p.srcURL) {

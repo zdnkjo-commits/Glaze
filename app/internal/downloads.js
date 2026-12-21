@@ -1,6 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const I = {
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   open: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   folder: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -36,7 +37,7 @@ async function draw() {
     const btn = (icon, label, fn) => { const b = document.createElement('button'); b.className = 'icbtn'; b.innerHTML = I[icon]; b.title = label; b.setAttribute('aria-label', label); b.onclick = async () => { await fn(); draw(); }; acts.appendChild(b); };
     if (d.state === 'progressing') { btn(d.paused ? 'play' : 'pause', d.paused ? 'Reprendre' : 'Pause', () => window.aerogel.dl.pause(d.id)); btn('x', 'Annuler', () => window.aerogel.dl.cancel(d.id)); }
     else {
-      if (d.state === 'completed' && d.exists) { btn('open', 'Ouvrir', () => window.aerogel.dl.open(d.id)); btn('folder', 'Afficher dans le dossier', () => window.aerogel.dl.show(d.id)); }
+      if (d.state === 'completed' && d.exists) { btn('open', 'Ouvrir', () => window.aerogel.dl.open(d.id)); btn('folder', 'Afficher dans le dossier', () => window.aerogel.dl.show(d.id)); btn('shield', 'Vérifier avec VirusTotal', () => window.aerogel.dl.vt(d.id)); }
       if (d.state !== 'completed') btn('retry', 'Réessayer', () => window.aerogel.dl.retry(d.id));
       btn('x', 'Retirer de la liste', () => window.aerogel.dl.remove(d.id));
     }

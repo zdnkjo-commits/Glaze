@@ -1,11 +1,7 @@
-## Glaze 0.9.3 : une intro qui claque 💥
+## Glaze 0.9.4 : VirusTotal intégré 🛡️
 
-- Présentation **2 fois plus courte** (environ 10 secondes).
-- **Hyper-espace** : des étoiles filent vers toi et accélèrent à chaque changement de scène.
-- **Flash et onde de choc** à l'apparition du logo, avec un effet glitch sur « Glaze ».
-- Les fenêtres arrivent **en 3D** et flottent, avec un reflet de lumière.
-- Le bouclier **tremble** et les pubs **explosent en particules**.
-- **Pluie de confettis** à la fin.
-- Titres de la présentation sans emoji, plus épurés.
-
-Rappel 0.9.1 : clic droit sur la barre de gauche pour ajouter, retirer ou déplacer les réseaux.
+- **VirusTotal dans la barre de gauche** : dépose un fichier ou colle un lien pour le faire vérifier par plus de 70 antivirus.
+- **Clic droit sur un lien** › « Analyser le lien avec VirusTotal ».
+- **Bouclier** (en haut à droite) › « Analyser ce site avec VirusTotal ».
+- **Téléchargements** : quand tu télécharges un programme ou une archive (.exe, .zip…), le bouton « Vérifier (VirusTotal) » affiche son analyse sans envoyer le fichier. Aussi disponible sur la page Téléchargements.
+- Comme les autres icônes, tu peux la retirer ou la déplacer par clic droit sur la barre.
