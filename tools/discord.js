@@ -6,7 +6,10 @@ const version = process.argv[2];
 const test = process.argv[3] === 'test';
 if (!hook) { console.log('Pas de secret DISCORD_WEBHOOK : annonce ignorée.'); process.exit(0); }
 const repo = 'https://github.com/zdnkjo-commits/Glaze';
-const logo = 'https://raw.githubusercontent.com/zdnkjo-commits/Glaze/main/app/assets/icon.png';
+// Adresse liée au numéro de version : Discord garde les images en cache par adresse,
+// une nouvelle adresse à chaque version l'oblige à afficher le logo à jour.
+const sha = process.env.GITHUB_SHA || 'main';
+const logo = `https://raw.githubusercontent.com/zdnkjo-commits/Glaze/${sha}/app/assets/icon.png`;
 // DISCORD.md = résumé court avec emojis pour la commu ; sinon on reprend les notes complètes
 let notes = '';
 try { notes = fs.readFileSync('DISCORD.md', 'utf8').trim(); } catch {}
