@@ -18,11 +18,14 @@
   <!-- 0 · Logo -->
   <section class="scene" data-s="0">
     <div class="logo-wrap">
-      <svg class="orb" viewBox="20 26 120 120" aria-hidden="true">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd0ff"/><stop offset="1" stop-color="#7a6bff"/></linearGradient></defs>
-        <path class="gem" d="M54 48 H106 L126 72 L80 124 L34 72 Z" />
-        <path class="ring" d="M54 48 H106 L126 72 L80 124 L34 72 Z" />
-        <path class="arc a1" d="M60 58 H86 L74 72 H48 Z" />
+      <svg class="orb" viewBox="14 14 132 132" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fd0ff"/><stop offset="1" stop-color="#7a6bff"/></linearGradient></defs>
+        <circle class="ring" cx="80" cy="80" r="34" transform="rotate(-90 80 80)" />
+        <g transform="rotate(-20 80 80)">
+          <path class="arc a1" d="M26 80 A54 15 0 0 0 134 80" />
+          <path class="arc a2" d="M26 80 A54 15 0 0 1 44 70" />
+          <path class="arc a3" d="M134 80 A54 15 0 0 0 116 70" />
+        </g>
       </svg>
       <h1 class="brand-big glitch" data-t="Glaze">Glaze</h1>
       <p class="tag">Le navigateur rapide et glassy</p>
