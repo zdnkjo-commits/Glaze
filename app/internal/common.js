@@ -13,7 +13,10 @@
     async load() {
       this.data = await window.aerogel.get();
       const s = this.data.settings;
-      document.body.className = `theme-${s.theme} anim-${s.anim}${s.gameMode ? ' game' : ''}` + (document.body.dataset.extra ? ' ' + document.body.dataset.extra : '');
+      const verre = s.style === 'verre';
+      // le style Verre n'est chargé que s'il est choisi
+      if (verre && !document.getElementById('glassCss')) { const l = document.createElement('link'); l.id = 'glassCss'; l.rel = 'stylesheet'; l.href = 'glass.css'; document.head.appendChild(l); }
+      document.body.className = `theme-${s.theme} anim-${s.anim}${s.gameMode ? ' game' : ''}${verre ? ' style-verre' : ''}` + (document.body.dataset.extra ? ' ' + document.body.dataset.extra : '');
       const light = s.theme === 'light';
       const [h, sat, l] = hexToHsl(/^#[0-9a-f]{6}$/i.test(s.accent) ? s.accent : '#6f9bff');
       const st = document.body.style;

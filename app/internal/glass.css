@@ -1,0 +1,74 @@
+/* Glaze — style « Verre » (façon iPhone / Mac). Chargé seulement quand ce style est choisi. */
+body.style-verre{
+  font-family:"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --r:26px;
+}
+body.style-verre.theme-dark{
+  --bg:#05070f;
+  --gl:rgba(255,255,255,.07); --gl-hi:rgba(255,255,255,.14);
+  --edge:rgba(255,255,255,.55); --edge-lo:rgba(255,255,255,.06);
+  --glass:var(--gl); --glass-hi:var(--gl-hi);
+  --stroke:rgba(255,255,255,.16);
+}
+body.style-verre.theme-light{
+  --bg:#dfe6f5;
+  --gl:rgba(255,255,255,.42); --gl-hi:rgba(255,255,255,.7);
+  --edge:rgba(255,255,255,.95); --edge-lo:rgba(255,255,255,.25);
+  --glass:var(--gl); --glass-hi:var(--gl-hi);
+  --stroke:rgba(255,255,255,.7);
+}
+/* Fond coloré fixe : le verre a besoin de couleurs derrière lui. Immobile = flou calculé une seule fois. */
+body.style-verre .orbs i{animation:none !important;opacity:.5 !important}
+body.style-verre .orbs .o1{width:1100px;height:1100px;left:-360px;top:-300px}
+body.style-verre .orbs .o2{width:900px;height:900px;right:-260px;top:-260px;opacity:.4 !important}
+body.style-verre .orbs .o3{width:1000px;height:1000px;right:10%;bottom:-520px}
+body.style-verre .grain{display:none}
+
+/* Panneaux en verre dépoli avec reflet sur les bords */
+body.style-verre .glass,body.style-verre .panel,body.style-verre .card{
+  position:relative;border-radius:var(--r);
+  background:linear-gradient(160deg,var(--gl-hi),var(--gl) 45%);
+  border:1px solid transparent;
+  -webkit-backdrop-filter:blur(30px) saturate(140%);backdrop-filter:blur(30px) saturate(140%);
+  box-shadow:inset 0 1px 0 var(--edge),inset 0 -1px 0 var(--edge-lo),0 24px 60px -24px rgba(0,0,0,.55);
+}
+body.style-verre .panel::before,body.style-verre .card::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,var(--edge),transparent 35%,transparent 65%,var(--edge-lo));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+}
+body.style-verre .panel .glass,body.style-verre .panel .card,body.style-verre .card .glass{ /* pas de verre dans le verre : plus net et plus léger */
+  -webkit-backdrop-filter:none;backdrop-filter:none;background:var(--gl);box-shadow:inset 0 1px 0 var(--edge-lo)
+}
+
+/* Boutons en pastilles de verre */
+body.style-verre .btn{
+  border-radius:999px;border:1px solid var(--stroke);background:var(--gl-hi);
+  box-shadow:inset 0 1px 0 var(--edge),0 6px 16px -8px rgba(0,0,0,.4);
+  transition:transform .25s var(--spring),background .2s,box-shadow .2s;
+}
+body.style-verre .btn:hover{background:linear-gradient(180deg,var(--edge-lo),var(--gl-hi));transform:translateY(-1px)}
+body.style-verre .btn:active{transform:scale(.96)}
+body.style-verre .btn.primary{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.18),0 10px 26px -10px var(--accent);
+}
+
+/* Sélecteurs et interrupteurs façon iOS */
+body.style-verre .seg{border-radius:999px;background:var(--gl);border:1px solid var(--stroke);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+body.style-verre .seg button{border-radius:999px}
+body.style-verre .seg button[aria-pressed="true"]{background:var(--gl-hi);box-shadow:inset 0 1px 0 var(--edge),0 4px 14px -6px rgba(0,0,0,.45)}
+body.style-verre .switch{width:52px;height:32px;border-radius:999px;background:var(--gl);border:1px solid var(--stroke)}
+body.style-verre .switch::after{top:3px;left:3px;width:24px;height:24px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.3),inset 0 -1px 2px rgba(0,0,0,.08)}
+body.style-verre .switch[aria-checked="true"]{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 75%,#fff),var(--accent))}
+
+/* Champs */
+body.style-verre .search,body.style-verre .input,body.style-verre .field input,body.style-verre .field select{border-radius:999px}
+body.style-verre .search{background:var(--gl);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);box-shadow:inset 0 1px 0 var(--edge)}
+
+/* Titres plus fins et serrés, façon Apple */
+body.style-verre h1{letter-spacing:-.03em;font-weight:700}
+body.style-verre .nav a{border-radius:999px}
+
+/* Mode jeu : on coupe le flou pour libérer la carte graphique */
+body.style-verre.game .glass,body.style-verre.game .panel,body.style-verre.game .card,body.style-verre.game .seg,body.style-verre.game .search{-webkit-backdrop-filter:none;backdrop-filter:none}

@@ -62,6 +62,7 @@ const DEFAULT_SETTINGS = {
   hideCookies: true,
   mouseGestures: true,
   seenWelcome: false,
+  style: 'classique',       // 'classique' | 'verre' (façon iPhone / Mac)
   overlayOpacity: 0.92,
   promoCodes: true,         // teste les codes promo dans les paniers
   overlayBounds: null,
@@ -1668,9 +1669,10 @@ function registerIpc() {
   ipcMain.handle('in:set', (e, patch) => {
     if (!isInternal(e) || !patch || typeof patch !== 'object') return;
     const allowed = ['theme', 'anim', 'sleepMinutes', 'search', 'sidebar', 'keepPanels', 'accent', 'wallpaperBlur', 'wallpaperDim',
-      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures', 'background', 'startWithWindows', 'promoCodes'];
+      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures', 'background', 'startWithWindows', 'promoCodes', 'style'];
     for (const k of allowed) if (k in patch) settings[k] = patch[k];
     settings.changedAt = Date.now(); // pour la synchronisation
+    if (!['classique', 'verre'].includes(settings.style)) settings.style = 'classique';
     if (typeof settings.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(settings.accent)) settings.accent = DEFAULT_SETTINGS.accent;
     settings.githubUser = String(settings.githubUser || '').trim().replace(/[^A-Za-z0-9-]/g, '').slice(0, 39);
     if ('adblock' in patch) setAdblock(patch.adblock);

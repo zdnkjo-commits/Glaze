@@ -204,4 +204,4 @@ body.haswall .clock{color:rgba(255,255,255,.85)}
 
 /* Économie : animations en pause quand la fenêtre n'est pas au premier plan */
 /* seulement les décors en boucle : les apparitions et boutons ne doivent jamais rester figés */
-body.idle .orbs i,body.idle .grain,body.idle .brand,body.idle .gamebtn.on{animation-play-state:paused !important}
+body.idle .orbs i,body.idle .grain,body.idle .gamebtn.on{animation-play-state:paused !important}

@@ -101,7 +101,9 @@ function fmtMs(ms) {
 
 function render(s) {
   state = s;
-  document.body.className = `theme-${s.settings.theme} anim-${s.settings.anim}${s.settings.gameMode ? ' game' : ''}${winIdle ? ' idle' : ''}`;
+  const verre = s.settings.style === 'verre';
+  if (verre && !document.getElementById('glassCss')) { const l = document.createElement('link'); l.id = 'glassCss'; l.rel = 'stylesheet'; l.href = 'glass.css'; document.head.appendChild(l); }
+  document.body.className = `theme-${s.settings.theme} anim-${s.settings.anim}${s.settings.gameMode ? ' game' : ''}${winIdle ? ' idle' : ''}${verre ? ' style-verre' : ''}`;
   renderTabs(s);
   $('back').disabled = !s.canBack;
   $('forward').disabled = !s.canForward;

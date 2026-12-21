@@ -5,7 +5,7 @@ const { app, safeStorage, dialog } = require('electron');
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const SYNC_SETTINGS = ['theme', 'anim', 'accent', 'search', 'sounds', 'soundVolume', 'adblock', 'hideCookies', 'mouseGestures', 'autoPip',
+const SYNC_SETTINGS = ['theme', 'style', 'anim', 'accent', 'search', 'sounds', 'soundVolume', 'adblock', 'hideCookies', 'mouseGestures', 'autoPip',
   'sleepMinutes', 'sideOrder', 'sideHidden', 'customPanels', 'adblockAllow', 'sidebar', 'restoreSession'];
 
 module.exports = (ctx, passwords) => {
