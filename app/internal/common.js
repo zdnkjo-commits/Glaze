@@ -33,7 +33,10 @@
       return (i ? b.toFixed(b < 10 ? 1 : 0) : b).toString().replace('.', ',') + ' ' + u[i];
     },
     // minuterie qui ne tourne que si la page est visible (économise le processeur)
-    every(ms, fn) { return setInterval(() => { if (!document.hidden) fn(); }, ms); },
+    every(ms, fn) {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) fn(); }); // à jour dès qu'on revient sur la page
+      return setInterval(() => { if (!document.hidden) fn(); }, ms);
+    },
     toast(msg) {
       let t = document.getElementById('toast');
       if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast glass'; t.setAttribute('role', 'status'); document.body.appendChild(t); }

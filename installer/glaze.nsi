@@ -54,13 +54,20 @@ VIAddVersionKey "LegalCopyright" "© 2026 ${PUBLISHER}"
 
 Var IsUpdate
 
+Var RunHidden
 Function .onInit
   StrCpy $IsUpdate "0"
+  StrCpy $RunHidden "0"
   ${GetParameters} $R0
   ClearErrors
   ${GetOptions} $R0 "--run" $R1
   ${IfNot} ${Errors}
     StrCpy $IsUpdate "1"
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $R0 "--hidden" $R1
+  ${IfNot} ${Errors}
+    StrCpy $RunHidden "1"
   ${EndIf}
 FunctionEnd
 
@@ -147,7 +154,11 @@ Section "Glaze" SecMain
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 
   ${If} $IsUpdate == "1"
-    Exec '"$INSTDIR\${EXE}"'
+    ${If} $RunHidden == "1"
+      Exec '"$INSTDIR\${EXE}" --hidden'
+    ${Else}
+      Exec '"$INSTDIR\${EXE}"'
+    ${EndIf}
   ${EndIf}
 SectionEnd
 

@@ -28,7 +28,7 @@ async function draw() {
     else if (d.state === 'completed') meta = d.exists ? `${Aero.size(d.total || d.received)} · terminé` : 'Fichier supprimé ou déplacé';
     else if (d.state === 'cancelled') meta = 'Annulé';
     else meta = 'Interrompu';
-    row.innerHTML = `<span class="ic" style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;font:800 11px/1 inherit;color:#fff;background:${EXT_COLORS[ext] || 'var(--accent)'}">${Aero.esc(ext.toUpperCase() || '?')}</span>
+    row.innerHTML = `<span class="ic" style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:800;font-size:11px;line-height:1;color:#fff;background:${EXT_COLORS[ext] || 'var(--accent)'}">${Aero.esc(ext.toUpperCase() || '?')}</span>
       <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${Aero.esc(d.filename)}</div>
       <div class="status" style="font-size:12px">${Aero.esc(meta)} · ${Aero.esc(Aero.host(d.url))}</div>
       ${d.state === 'progressing' ? `<div class="prog${d.total ? '' : ' ind'}"><i style="width:${pct}%"></i></div>` : ''}</div>

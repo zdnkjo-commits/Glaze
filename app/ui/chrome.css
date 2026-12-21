@@ -149,7 +149,7 @@ body.anim-spectacular .nb:hover{transform:translateY(-1px)}
 }
 .omni:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 body.anim-spectacular .omni:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent), 0 0 28px -4px var(--accent)}
-.omni input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--text);font:500 13.5px/1 inherit;font-family:inherit;user-select:text}
+.omni input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--text);font-weight:500;font-size:13.5px;line-height:1;font-family:inherit;user-select:text}
 .omni input::placeholder{color:var(--muted)}
 .lock{color:var(--good);display:flex}
 .lock.insecure{color:#ffb454}
@@ -297,7 +297,7 @@ body.anim-spectacular .tabs.swap .tab{animation:tabSwapBig .5s var(--spring) bot
 /* ---- Recherche dans la page ---- */
 .find{-webkit-app-region:no-drag;display:flex;align-items:center;gap:4px;height:30px;padding:0 4px 0 12px;margin-right:6px;border-radius:15px;background:var(--input);border:1px solid var(--accent);animation:noticeIn .3s var(--spring)}
 .find[hidden]{display:none}
-.find input{width:180px;border:0;outline:0;background:none;color:var(--text);font:500 13px inherit;font-family:inherit;user-select:text}
+.find input{width:180px;border:0;outline:0;background:none;color:var(--text);font-weight:500;font-size:13px;font-family:inherit;user-select:text}
 .find .fcount{font-size:12px;font-weight:700;color:var(--muted);min-width:44px;text-align:right}
 .find.none input{color:#ff6b7d}
 .find .nx svg{width:13px;height:13px}
@@ -319,7 +319,8 @@ body.fullscreen .cats,body.fullscreen .strip,body.fullscreen .bar,body.fullscree
 .tab.muted .audio path:last-child{d:path("M16 9l5 6M21 9l-5 6")}
 
 /* Économie : tout est en pause quand Glaze n'est pas au premier plan */
-body.idle *,body.idle *::before,body.idle *::after{animation-play-state:paused !important}
+/* seulement les décors en boucle : les apparitions et boutons ne doivent jamais rester figés */
+body.idle .aurora i,body.idle .cat.active,body.idle .game.on,body.idle .pipb,body.idle .progress.run{animation-play-state:paused !important}
 
 .sitems{display:flex;flex-direction:column;align-items:center;gap:inherit}
 .sb b.ltr{font-size:15px;font-weight:800;color:var(--text)}

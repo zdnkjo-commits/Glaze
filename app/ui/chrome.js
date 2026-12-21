@@ -24,7 +24,7 @@ function buildTab(t) {
   el.draggable = true;
   el.dataset.id = t.id;
   el.innerHTML = `<span class="spin"></span><span class="fav"></span><span class="title"></span><span class="zz">zZ</span>${ICON_AUDIO}<button class="x" aria-label="Fermer l'onglet">${ICON_X}</button>`;
-  el.addEventListener('animationend', () => el.classList.remove('enter'), { once: true });
+  setTimeout(() => el.classList.remove('enter'), 650); // même si l'animation ne se joue pas (mode jeu, fenêtre cachée)
   el.addEventListener('mousedown', (e) => {
     if (e.button === 1) { e.preventDefault(); closeTab(t.id); }
     else if (e.button === 0 && !e.target.closest('.x')) window.aero.activate(t.id);
@@ -360,7 +360,7 @@ function buildCat(c) {
   el.tabIndex = 0;
   el.innerHTML = `<span class="dot"></span><span class="nm" spellcheck="false"></span><span class="snd">${ICON_SND}</span><span class="cnt"></span>
     <button class="del" aria-label="Supprimer la catégorie" title="Supprimer la catégorie">${ICON_X}</button>`;
-  el.addEventListener('animationend', () => el.classList.remove('enter'), { once: true });
+  setTimeout(() => el.classList.remove('enter'), 650); // même si l'animation ne se joue pas (mode jeu, fenêtre cachée)
   el.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || e.target.closest('.del') || renaming === c.id) return;
     window.aero.catSelect(c.id);

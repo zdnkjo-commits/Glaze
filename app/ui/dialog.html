@@ -27,20 +27,20 @@ h1{position:relative;margin:0 0 6px;font:800 20px/1.25 "Segoe UI Variable Displa
 p{position:relative;margin:0;color:var(--muted)}
 .ins{margin-top:16px;display:flex;flex-direction:column;gap:10px}
 .ins label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.ins input{height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--stroke);background:var(--btn);color:var(--text);font:500 14px inherit;font-family:inherit;outline:none;text-transform:none;letter-spacing:0;user-select:text}
+.ins input{height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--stroke);background:var(--btn);color:var(--text);font-weight:500;font-size:14px;font-family:inherit;outline:none;text-transform:none;letter-spacing:0;user-select:text}
 .ins input:focus{border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 30%,transparent)}
 .sel{position:relative;margin-top:16px;display:flex;flex-direction:column;gap:8px}
 .sel span{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
-.opt{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--stroke);background:var(--btn);color:var(--text);font:600 13px inherit;font-family:inherit;cursor:pointer;transition:background .15s,transform .2s var(--spring)}
+.opt{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--stroke);background:var(--btn);color:var(--text);font-weight:600;font-size:13px;font-family:inherit;cursor:pointer;transition:background .15s,transform .2s var(--spring)}
 .opt i{width:9px;height:9px;border-radius:50%;background:var(--oc)}
 .opt:hover{background:var(--btnh)}
 .opt[aria-checked="true"]{border-color:var(--oc);box-shadow:0 0 0 2px color-mix(in srgb,var(--oc) 45%,transparent);transform:scale(1.03)}
 .btns{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:22px}
-button.b{height:40px;padding:0 18px;border-radius:13px;border:1px solid var(--stroke);background:var(--btn);color:var(--text);font:700 13.5px inherit;font-family:inherit;cursor:pointer;transition:background .15s,transform .2s var(--spring),box-shadow .2s}
+button.b{height:40px;padding:0 18px;border-radius:13px;border:1px solid var(--stroke);background:var(--btn);color:var(--text);font-weight:700;font-size:13.5px;font-family:inherit;cursor:pointer;transition:background .15s,transform .2s var(--spring),box-shadow .2s}
 button.b:hover{background:var(--btnh);transform:translateY(-1px)}
 button.b:active{transform:scale(.96)}
-button.b.primary{background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 60%,#47d7ff));color:#fff;border-color:transparent;box-shadow:0 8px 22px -10px var(--a)}
+button.b.primary{background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 70%,#6a3cff));color:#fff;border-color:transparent;box-shadow:0 8px 22px -10px var(--a)}
 button.b.danger{background:linear-gradient(135deg,#ff4d66,#ff7a59);color:#fff;border-color:transparent;box-shadow:0 8px 22px -10px #ff4d66}
 button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.card,.shade{transition:none}body.anim-spectacular.open .ic{animation:none}}

@@ -87,6 +87,7 @@ module.exports = (ctx) => {
     }
     file = dest;
     set({ state: 'ready', progress: 1 });
+    if (ctx.hiddenLong && installIfHidden()) return;
     ctx.addNotice({
       key: 'update', icon: 'update', text: `Glaze ${version} est prête à être installée`,
       actions: [{ id: 'now', label: 'Redémarrer', primary: true }, { id: 'later', label: 'À la fermeture' }],
@@ -99,6 +100,15 @@ module.exports = (ctx) => {
     launched = true;
     spawn(file, ['/S', '--run'], { detached: true, stdio: 'ignore' }).unref();
     app.quit();
+  }
+
+  // Glaze rangé dans la zone de notification : on installe en douce et on se relance caché
+  function installIfHidden() {
+    if (!file || launched || !fs.existsSync(file)) return false;
+    launched = true;
+    spawn(file, ['/S', '--run', '--hidden'], { detached: true, stdio: 'ignore' }).unref();
+    ctx.quitApp();
+    return true;
   }
 
   function onQuit() {
@@ -118,5 +128,5 @@ module.exports = (ctx) => {
     ipcMain.handle('in:update-install', (e) => { if (ctx.isInternal(e)) installNow(); });
   }
 
-  return { start, status: () => st, installed, registerIpc, onQuit };
+  return { start, status: () => st, installed, registerIpc, onQuit, installIfHidden };
 };

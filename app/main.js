@@ -258,6 +258,8 @@ function pidMemMB(pid) { const m = appMetrics().find(x => x.pid === pid); return
 
 // Contexte partagé avec les modules
 const ctx = {
+  quitApp: () => { quitting = true; app.quit(); },
+  get hiddenLong() { return hiddenInTray && Date.now() - hiddenSince > 110000; },
   openVirusTotal: (t) => openVirusTotal(t), vtForHash: (h) => vtForHash(h),
   get win() { return win; }, get settings() { return settings; }, get tabs() { return tabs; },
   get activeId() { return activeId; }, get panelViews() { return panelViews; }, get openPanel() { return openPanel; },
@@ -280,6 +282,7 @@ const importer = require('./features/import')(ctx);
 const stats = require('./features/stats')(ctx);
 
 // ---------- Arrière-plan (zone de notification) ----------
+let hiddenSince = 0;
 let tray = null, quitting = false, hiddenInTray = false, trayTimer = null, trayTipShown = false;
 function trayIcon() {
   try { return nativeImage.createFromPath(path.join(__dirname, 'assets', 'icon.png')).resize({ width: 16, height: 16, quality: 'best' }); } catch { return nativeImage.createEmpty(); }
@@ -315,7 +318,7 @@ function hideToTray() {
   if (!win) return;
   setupTray();
   win.hide();
-  hiddenInTray = true;
+  hiddenInTray = true; hiddenSince = Date.now();
   if (tray && !trayTipShown && process.platform === 'win32') {
     trayTipShown = true;
     try { tray.displayBalloon({ iconType: 'info', title: 'Glaze reste prêt', content: 'Glaze continue en arrière-plan pour s\'ouvrir instantanément. Clic droit sur son icône › Quitter pour le fermer complètement.' }); } catch {}
@@ -328,6 +331,7 @@ function hideToTray() {
     for (const id of Object.keys(panelViews)) if (id !== 'whatsapp' && !panelViews[id].webContents.isCurrentlyAudible()) destroyPanel(id);
     dropSpare();
     pushState();
+    updater.installIfHidden(); // mise à jour prête : on l'installe pendant que personne ne regarde
   }, 120000);
 }
 function applyLoginItem() {
@@ -354,7 +358,7 @@ function createWindow() {
   });
   win.loadFile(path.join(__dirname, 'ui', 'chrome.html'));
   win.once('ready-to-show', () => {
-    if (process.argv.includes('--hidden')) { hiddenInTray = true; setupTray(); return; } // lancé avec Windows : discret
+    if (process.argv.includes('--hidden')) { hiddenInTray = true; hiddenSince = Date.now(); setupTray(); return; } // lancé avec Windows : discret
     if (settings.winBounds && settings.winBounds.maximized) win.maximize();
     win.show();
   });
@@ -380,6 +384,7 @@ function createWindow() {
   win.on('closed', () => { win = null; if (pipWin && !pipWin.isDestroyed()) pipWin.close(); });
   win.webContents.on('before-input-event', (e, input) => handleShortcut(e, input));
   win.webContents.on('did-finish-load', () => {
+    lastStateStr = ''; // l'interface vient de (re)charger : on renvoie tout
     pushState();
     if (tabs.length) return;
     const restored = settings.restoreSession && !process.env.GLAZE_OPEN ? restoreSession() : false;
@@ -1151,12 +1156,13 @@ function removeNotice(id) {
 
 // ---------- Autorisations (caméra, micro, position, notifications…) ----------
 const PERM_LABELS = {
-  media: 'ta caméra et/ou ton micro', geolocation: 'ta position', notifications: 't\'envoyer des notifications',
-  midi: 'tes appareils MIDI', midiSysex: 'tes appareils MIDI', 'clipboard-read': 'lire ton presse-papiers',
-  'display-capture': 'partager ton écran', hid: 'tes périphériques', serial: 'tes ports série', usb: 'tes appareils USB',
-  'idle-detection': 'savoir quand tu es inactif', 'window-management': 'gérer tes fenêtres', 'storage-access': 'accéder à son stockage'
+  media: 'veut accéder à ta caméra et/ou ton micro', geolocation: 'veut connaître ta position', notifications: 'veut t\'envoyer des notifications',
+  midi: 'veut accéder à tes appareils MIDI', midiSysex: 'veut accéder à tes appareils MIDI', 'clipboard-read': 'veut lire ton presse-papiers',
+  'display-capture': 'veut partager ton écran', hid: 'veut accéder à tes périphériques', serial: 'veut accéder à tes ports série', usb: 'veut accéder à tes appareils USB',
+  'idle-detection': 'veut savoir quand tu es inactif', 'window-management': 'veut gérer tes fenêtres'
 };
-const ALWAYS_OK = ['fullscreen', 'pointerLock', 'clipboard-sanitized-write', 'keyboardLock', 'speaker-selection'];
+// storage-access : demandé en silence par les captchas et connexions intégrées (Chrome l'accorde aussi sans question)
+const ALWAYS_OK = ['fullscreen', 'pointerLock', 'clipboard-sanitized-write', 'keyboardLock', 'speaker-selection', 'storage-access', 'top-level-storage-access'];
 function originOf(u) { try { return new URL(u).origin; } catch { return ''; } }
 function permKey(origin, perm, details) {
   if (perm === 'media' && details && details.mediaTypes) return `${origin}|media:${[...details.mediaTypes].sort().join(',')}`;
@@ -1175,11 +1181,11 @@ function setupPermissions(ses) {
     let what = PERM_LABELS[perm];
     if (perm === 'media' && details.mediaTypes) {
       const v = details.mediaTypes.includes('video'), a = details.mediaTypes.includes('audio');
-      what = v && a ? 'ta caméra et ton micro' : v ? 'ta caméra' : 'ton micro';
+      what = 'veut accéder à ' + (v && a ? 'ta caméra et ton micro' : v ? 'ta caméra' : 'ton micro');
     }
     let answered = false;
     addNotice({
-      key: 'perm:' + key, icon: 'lock', text: `${host} veut utiliser ${what}`,
+      key: 'perm:' + key, icon: 'lock', text: `${host.replace(/^www\./, '')} ${what}`,
       actions: [{ id: 'allow', label: 'Autoriser', primary: true }, { id: 'deny', label: 'Bloquer' }],
       onAction: (a) => { answered = true; permissions[key] = a === 'allow'; writeJSON('permissions.json', permissions); cb(a === 'allow'); },
       onDismiss: () => { if (!answered) cb(false); }
@@ -1497,7 +1503,8 @@ ctx.closeEmptyTab = (wc) => {
 function internalViews() {
   const list = tabs.filter(t => t.view && (t.url || '').startsWith('glaze:')).map(t => t.view.webContents);
   for (const [id, v] of Object.entries(panelViews)) if (PANELS[id].internal) list.push(v.webContents);
-  return list;
+  if (spareTab && spareTab.view && !spareTab.view.webContents.isDestroyed()) list.push(spareTab.view.webContents); // l'onglet de réserve suit aussi le thème
+  return list.filter(wc => !wc.isDestroyed());
 }
 function broadcastInternal() { for (const wc of internalViews()) { try { wc.send('internal-update'); } catch {} } }
 function isInternal(e) { try { return new URL(e.senderFrame.url).protocol === 'glaze:'; } catch { return false; } }

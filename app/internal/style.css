@@ -148,7 +148,7 @@ body.anim-spectacular .tile:hover{box-shadow:0 1px 0 var(--stroke-hi) inset,0 24
 .switch[aria-checked="true"]::after{transform:translateX(20px);background:#fff}
 .keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;padding:14px 18px;font-size:13px;color:var(--muted)}
 .keys b{color:var(--text);font-weight:600}
-kbd{font:600 11.5px/1 inherit;font-family:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--stroke-hi);background:var(--glass)}
+kbd{font-weight:600;font-size:11.5px;line-height:1;font-family:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--stroke-hi);background:var(--glass)}
 
 body.game *,body.game *::before,body.game *::after{animation-duration:0s !important;animation-iteration-count:1 !important;transition-duration:0s !important}
 body.game .orbs,body.game .grain{display:none}
@@ -173,7 +173,11 @@ body.haswall .clock{color:rgba(255,255,255,.85)}
 .sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);transition:transform .2s var(--spring)}
 .sw:hover{transform:scale(1.12)}
 .sw[aria-pressed="true"]{border-color:var(--text);transform:scale(1.1)}
-.colorpick{width:30px;height:30px;border:0;padding:0;background:none;border-radius:50%;cursor:pointer}
+.cpwrap{position:relative;width:30px;height:30px;border-radius:50%;flex:none;background:conic-gradient(#ff3b5c,#ffd23c,#39d98a,#2fd0e0,#6f9bff,#9b7bff,#ff6fb1,#ff3b5c);transition:transform .2s var(--spring),box-shadow .2s}
+.cpwrap::after{content:"+";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:800;line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+.cpwrap:hover{transform:scale(1.12)}
+.cpwrap.on{outline:2px solid var(--text);outline-offset:2px;transform:scale(1.1)}
+.colorpick{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;cursor:pointer}
 .colorpick::-webkit-color-swatch-wrapper{padding:0}.colorpick::-webkit-color-swatch{border-radius:50%;border:2px dashed var(--stroke-hi)}
 .range{display:flex;align-items:center;gap:10px;flex:none}
 .range input{width:180px;accent-color:var(--accent)}
@@ -199,4 +203,5 @@ body.haswall .clock{color:rgba(255,255,255,.85)}
 .btn:disabled{opacity:.45;pointer-events:none}
 
 /* Économie : animations en pause quand la fenêtre n'est pas au premier plan */
-body.idle *,body.idle *::before,body.idle *::after{animation-play-state:paused !important}
+/* seulement les décors en boucle : les apparitions et boutons ne doivent jamais rester figés */
+body.idle .orbs i,body.idle .grain,body.idle .brand,body.idle .gamebtn.on{animation-play-state:paused !important}

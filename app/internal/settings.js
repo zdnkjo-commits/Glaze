@@ -9,7 +9,7 @@ for (const [c, name] of ACCENTS) {
   const b = document.createElement('button');
   b.className = 'sw'; b.style.background = c; b.dataset.c = c; b.title = name; b.setAttribute('aria-label', name);
   b.onclick = () => window.aerogel.set({ accent: c });
-  sw.insertBefore(b, $('customColor'));
+  sw.insertBefore(b, $('customColor').parentNode);
 }
 $('customColor').addEventListener('change', (e) => window.aerogel.set({ accent: e.target.value }));
 
@@ -31,6 +31,7 @@ async function draw() {
   });
   document.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c.toLowerCase() === s.accent.toLowerCase() ? 'true' : 'false'));
   $('customColor').value = s.accent;
+  $('customColor').parentNode.classList.toggle('on', !ACCENTS.some(([c]) => c.toLowerCase() === String(s.accent).toLowerCase()));
   $('blockedCount').textContent = s.adblock ? `${d.blockedTotal.toLocaleString('fr-FR')} bloqués depuis l'ouverture.` : '';
   $('wallState').textContent = s.wallpaper ? 'Image personnelle sur la page d\'accueil.' : 'Aucun : le fond animé est utilisé.';
   $('wallClear').hidden = !s.wallpaper;
