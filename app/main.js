@@ -66,7 +66,8 @@ const DEFAULT_SETTINGS = {
   hideCookies: true,
   mouseGestures: true,
   seenWelcome: false,
-  style: 'classique',       // 'classique' | 'verre' (façon iPhone / Mac)
+  style: 'classique',
+  uiSize: 'normal',         // taille de la barre du haut : compact | normal | large       // 'classique' | 'verre' (façon iPhone / Mac)
   overlayOpacity: 0.92,
   promoCodes: true,         // teste les codes promo dans les paniers
   overlayBounds: null,
@@ -98,10 +99,14 @@ const SEARCH = {
 };
 
 // ---------- État ----------
-const UI_TOP = 128;     // catégories + onglets + barre d'outils
+const UI_TOP_BASE = 128; // catégories + onglets + barre d'outils (taille normale)
+// Taille de l'interface du haut : Compacte / Normale / Grande (zoom de la barre)
+const UI_ZOOMS = { compact: 0.86, normal: 1, large: 1.15 };
+const uiZ = () => UI_ZOOMS[settings && settings.uiSize] || 1;
+const uiTop = () => Math.round(UI_TOP_BASE * uiZ());
 const MARGIN = 8;
-const SIDEBAR_W = 56;
-const PANEL_HEAD = 40;
+const SIDEBAR_W_BASE = 56;
+const PANEL_HEAD_BASE = 40;
 const HOME = 'glaze://home/';
 
 const PANELS = {
@@ -403,6 +408,7 @@ function createWindow() {
   win.on('closed', () => { win = null; if (pipWin && !pipWin.isDestroyed()) pipWin.close(); });
   win.webContents.on('before-input-event', (e, input) => handleShortcut(e, input));
   win.webContents.on('did-finish-load', () => {
+    try { win.webContents.setZoomFactor(uiZ()); } catch {}
     lastStateStr = ''; // l'interface vient de (re)charger : on renvoie tout
     pushState();
     if (tabs.length) return;
@@ -453,7 +459,7 @@ let htmlFull = false; // vidéo en plein écran (YouTube…)
 let split = null;      // écran partagé : { left: idOnglet, right: idOnglet }
 function inSplit(id) { return !!(split && (split.left === id || split.right === id)); }
 function splitPartner(id) { return split ? tabs.find(t => t.id === (split.left === id ? split.right : split.left)) : null; }
-function sideLeft() { return settings.sidebar ? SIDEBAR_W : MARGIN; }
+function sideLeft() { return settings.sidebar ? Math.round(SIDEBAR_W_BASE * uiZ()) : MARGIN; }
 function pageLeft() {
   let x = sideLeft();
   if (openPanel && panelViews[openPanel]) x += PANELS[openPanel].width + MARGIN;
@@ -464,7 +470,7 @@ function layout() {
   const [w, h] = win.getContentSize();
   const left = sideLeft();
   if (openPanel && panelViews[openPanel]) {
-    panelViews[openPanel].setBounds({ x: left, y: UI_TOP + PANEL_HEAD, width: PANELS[openPanel].width, height: Math.max(0, h - UI_TOP - PANEL_HEAD - MARGIN) });
+    panelViews[openPanel].setBounds({ x: left, y: uiTop() + Math.round(PANEL_HEAD_BASE * uiZ()), width: PANELS[openPanel].width, height: Math.max(0, h - uiTop() - Math.round(PANEL_HEAD_BASE * uiZ()) - MARGIN) });
   }
   const x = pageLeft();
   const t = activeTab();
@@ -473,10 +479,10 @@ function layout() {
     else if (inSplit(t.id) && splitPartner(t.id) && splitPartner(t.id).view) {
       const L = tabs.find(z => z.id === split.left), R = tabs.find(z => z.id === split.right);
       const total = Math.max(0, w - x - MARGIN), half = Math.floor((total - MARGIN) / 2);
-      if (L && L.view) L.view.setBounds({ x, y: UI_TOP, width: half, height: Math.max(0, h - UI_TOP - MARGIN) });
-      if (R && R.view) R.view.setBounds({ x: x + half + MARGIN, y: UI_TOP, width: total - half - MARGIN, height: Math.max(0, h - UI_TOP - MARGIN) });
+      if (L && L.view) L.view.setBounds({ x, y: uiTop(), width: half, height: Math.max(0, h - uiTop() - MARGIN) });
+      if (R && R.view) R.view.setBounds({ x: x + half + MARGIN, y: uiTop(), width: total - half - MARGIN, height: Math.max(0, h - uiTop() - MARGIN) });
     }
-    else t.view.setBounds({ x, y: UI_TOP, width: Math.max(0, w - x - MARGIN), height: Math.max(0, h - UI_TOP - MARGIN) });
+    else t.view.setBounds({ x, y: uiTop(), width: Math.max(0, w - x - MARGIN), height: Math.max(0, h - uiTop() - MARGIN) });
   }
   if (peek.backdrop) {
     win.contentView.addChildView(peek.backdrop); peek.backdrop.setBounds({ x: 0, y: 0, width: w, height: h });
@@ -994,7 +1000,7 @@ function closeWelcome() {
 let dlpView = null, dlpTimer = null, dlpRight = 120;
 function sendDlp() {
   if (!dlpView) return;
-  dlpView.webContents.send('dlp:data', { items: downloads.act.list(), theme: settings.theme, accent: settings.accent, right: dlpRight });
+  dlpView.webContents.send('dlp:data', { items: downloads.act.list(), theme: settings.theme, accent: settings.accent, right: dlpRight * uiZ(), top: uiTop() - 8 });
 }
 function openDlPop(right) {
   if (!win) return;
@@ -1133,7 +1139,7 @@ function saveSession(now) {
   clearTimeout(sessionTimer);
   const doSave = () => {
     const data = {
-      tabs: tabs.filter(t => t.url && !t.url.startsWith('about:') && !t.url.startsWith('glaze://error') && !(t.url.startsWith('glaze://reader') && !t.readerSrc)).map(t => ({ url: (t.url.startsWith('glaze://reader') && t.readerSrc) ? t.readerSrc : t.url, title: t.title, favicon: t.favicon, cat: t.cat, active: t.id === catLastTab[t.cat], pinned: !!t.pinned })),
+      tabs: [...tabs, ...[...detached.values()].map(d => d.tab)].filter(t => t.url && !t.url.startsWith('about:') && !t.url.startsWith('glaze://error') && !(t.url.startsWith('glaze://reader') && !t.readerSrc)).map(t => ({ url: (t.url.startsWith('glaze://reader') && t.readerSrc) ? t.readerSrc : t.url, title: t.title, favicon: t.favicon, cat: t.cat, active: t.id === catLastTab[t.cat], pinned: !!t.pinned })),
       activeCat
     };
     const str = JSON.stringify(data);
@@ -1627,12 +1633,12 @@ function pushState() {
     limiting: limits.status(),
     update: updater.status(),
     sidebar: {
-      left: sideLeft(), open: openPanel,
+      left: sideLeft() / uiZ(), open: openPanel,
       title: openPanel ? PANELS[openPanel].title : '',
-      width: openPanel ? PANELS[openPanel].width : 0,
+      width: openPanel ? PANELS[openPanel].width / uiZ() : 0,
       internal: !!(openPanel && PANELS[openPanel].internal),
       loaded: Object.keys(panelViews), badges, items: sideItems().filter(x => !x.hidden),
-      pageLeft: pageLeft()
+      pageLeft: pageLeft() / uiZ()
     }
   };
   const str = JSON.stringify(payload);
@@ -1776,10 +1782,12 @@ function registerIpc() {
   ipcMain.handle('in:set', (e, patch) => {
     if (!isInternal(e) || !patch || typeof patch !== 'object') return;
     const allowed = ['theme', 'anim', 'sleepMinutes', 'search', 'sidebar', 'keepPanels', 'accent', 'wallpaperBlur', 'wallpaperDim',
-      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures', 'background', 'startWithWindows', 'promoCodes', 'style'];
+      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures', 'background', 'startWithWindows', 'promoCodes', 'style', 'uiSize'];
     for (const k of allowed) if (k in patch) settings[k] = patch[k];
     settings.changedAt = Date.now(); // pour la synchronisation
     if (!['classique', 'verre'].includes(settings.style)) settings.style = 'classique';
+    if (!UI_ZOOMS[settings.uiSize]) settings.uiSize = 'normal';
+    if ('uiSize' in patch && win) { try { win.webContents.setZoomFactor(uiZ()); } catch {} layout(); lastStateStr = ''; }
     if (typeof settings.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(settings.accent)) settings.accent = DEFAULT_SETTINGS.accent;
     settings.githubUser = String(settings.githubUser || '').trim().replace(/[^A-Za-z0-9-]/g, '').slice(0, 39);
     if ('adblock' in patch) setAdblock(patch.adblock);

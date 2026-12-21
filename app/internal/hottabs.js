@@ -25,7 +25,7 @@ function rowFor(it, max) {
     <div class="bar"><i class="${lv}" style="width:${max ? Math.max(2, it.mem / max * 100) : 0}%"></i></div>`;
   const ic = el.querySelector('.ic');
   ic.textContent = (it.title || '?')[0].toUpperCase();
-  const src = it.favicon || (it.url && it.url.startsWith('http') ? Aero.icon(it.url) : null);
+  const src = (it.favicon && /^(https:|data:)/.test(it.favicon) ? it.favicon : null) || (it.url && it.url.startsWith('http') ? Aero.icon(it.url) : null);
   if (src) { const img = new Image(); img.alt = ''; img.onload = () => { ic.textContent = ''; ic.appendChild(img); }; img.src = src; }
   const act = async (a) => {
     if (a === 'close') {

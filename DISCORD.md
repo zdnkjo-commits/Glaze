@@ -1,13 +1,13 @@
-🛡️ **Mots de passe piratés**
-• Bouton « Changer » : nouveau mot de passe solide prêt à coller
-• « D'où vient la fuite ? » : les fuites connues de ton e-mail
+📏 **Taille de la barre du haut**
+• Compacte, Normale ou Grande dans les paramètres
 
-📥 **Téléchargements**
-• Mini-panneau façon Opera GX en haut à droite
-• Ouvrir un fichier ou un dossier en 1 clic
+🔑 **Mots de passe**
+• Pré-remplissage automatique sur les pages de connexion
+• Marche sur tout le site (www, login…)
 
-🪟 **Onglets**
-• Glisse un onglet hors de Glaze : il s'ouvre dans sa propre fenêtre
+✨ **Style Verre**
+• Mention BÊTA ajoutée
+• Survol des boutons corrigé
 
-⚡ **Plus léger**
-• Environ 20 % de RAM en moins à onglets égaux
+🐛 **Corrections**
+• Les onglets en fenêtre séparée sont gardés au redémarrage

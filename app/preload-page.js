@@ -99,7 +99,8 @@ if (location.protocol === 'glaze:') {
     hide();
     const r = el.getBoundingClientRect();
     box = document.createElement('div');
-    box.style.cssText = `position:fixed;z-index:2147483647;left:${Math.round(r.left)}px;top:${Math.round(r.bottom + 6)}px;min-width:${Math.max(220, Math.round(r.width))}px;`;
+    box.style.cssText = `position:fixed;z-index:2147483647;margin:0;padding:0;border:0;background:transparent;overflow:visible;inset:auto;left:${Math.round(r.left)}px;top:${Math.round(r.bottom + 6)}px;min-width:${Math.max(220, Math.round(r.width))}px;`;
+    box._for = el;
     const sh = box.attachShadow({ mode: 'closed' });
     sh.innerHTML = `<style>
       .w{font:500 13px/1.3 "Segoe UI",system-ui,sans-serif;color:#eef3ff;background:rgba(14,22,52,.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.35);animation:in .18s ease}
@@ -131,16 +132,54 @@ if (location.protocol === 'glaze:') {
       w.appendChild(b);
     }
     document.documentElement.appendChild(box);
+    // au-dessus de tout, même des fenêtres de connexion modales du site
+    try { box.popover = 'manual'; box.showPopover(); } catch {}
   }
+  function place() {
+    if (!box || !box._for || !box._for.isConnected) return hide();
+    const r = box._for.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return hide();
+    box.style.left = Math.round(r.left) + 'px'; box.style.top = Math.round(r.bottom + 6) + 'px';
+  }
+  // Pré-remplissage automatique (comme Chrome) : dès qu'un formulaire de connexion visible apparaît
+  const autoDone = new WeakSet();
+  async function autofill() {
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    const pw = pwField(document);
+    if (!pw || autoDone.has(pw) || pw.value || pw.autocomplete === 'new-password') return;
+    autoDone.add(pw);
+    const acc = await getAccounts();
+    if (!acc.length) return;
+    const root = scope(pw);
+    const us = userField(root, pw);
+    // plusieurs comptes : on remplit seulement si l'identifiant déjà tapé en désigne un
+    let pick = acc.length === 1 ? acc[0] : (us && us.value ? acc.find(a => a.username.toLowerCase() === us.value.trim().toLowerCase()) : null);
+    if (!pick) return;
+    const c = await ipcRenderer.invoke('pw:fill', pick.id);
+    if (!c || pw.value) return;
+    const active = document.activeElement;
+    if (us && c.username && !us.value) setValue(us, c.username);
+    setValue(pw, c.password);
+    pw.style.backgroundColor = 'rgba(111,155,255,.14)';
+    if (active && active !== document.body) try { active.focus(); } catch {} else pw.blur();
+  }
+  let afT = null;
+  const kickAuto = () => { clearTimeout(afT); afT = setTimeout(autofill, 400); };
+  addEventListener('DOMContentLoaded', kickAuto); addEventListener('load', kickAuto);
+  new MutationObserver(() => { if (document.querySelector('input[type=password]')) kickAuto(); }).observe(document, { childList: true, subtree: true });
 
   document.addEventListener('focusin', (e) => {
     const el = e.target;
     if (!(el instanceof HTMLInputElement)) return;
     if (el.type === 'password' || isUserField(el)) show(el); else hide();
   }, true);
+  document.addEventListener('mousedown', (e) => {
+    const el = e.target;
+    if (el instanceof HTMLInputElement && el === document.activeElement && !box && (el.type === 'password' || isUserField(el))) setTimeout(() => show(el), 0);
+  }, true);
   document.addEventListener('focusout', () => setTimeout(() => { if (box && !box.matches(':hover')) hide(); }, 120), true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); }, true);
-  window.addEventListener('scroll', hide, true);
+  window.addEventListener('scroll', place, true); window.addEventListener('resize', place);
   document.addEventListener('change', (e) => { if (isUserField(e.target) && e.target.value) lastUser = e.target.value; }, true);
 
   function capture(root) {

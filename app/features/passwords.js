@@ -35,6 +35,10 @@ module.exports = (ctx) => {
   const dec = (b) => { try { return safeStorage.decryptString(Buffer.from(b, 'base64')); } catch { return ''; } };
   const host = (o) => { try { return new URL(o).hostname.replace(/^www\./, ''); } catch { return o; } };
   const originOf = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.origin : null; } catch { return null; } };
+  // même site au sens large : www.site.fr, login.site.fr et site.fr partagent leurs mots de passe (comme Chrome)
+  const SLD2 = /\.(co|com|org|net|gouv|ac|gov|edu)\.[a-z]{2}$/i;
+  const siteOf = (origin) => { try { const h = new URL(origin).hostname.toLowerCase(); if (/^\d+\.\d+\.\d+\.\d+$/.test(h) || !h.includes('.')) return h; const p = h.split('.'); return p.slice(SLD2.test(h) ? -3 : -2).join('.'); } catch { return ''; } };
+  const sameSite = (a, b) => !!a && !!b && siteOf(a) === siteOf(b) && new URL(a).protocol === new URL(b).protocol;
   const senderOrigin = (e) => {
     try { if (e.senderFrame !== e.sender.mainFrame) return null; } catch { return null; }
     return originOf(e.senderFrame.url);
@@ -162,13 +166,13 @@ module.exports = (ctx) => {
       const origin = senderOrigin(e);
       if (!origin || !canEncrypt()) return [];
       load();
-      return vault.filter(v => v.origin === origin).sort((a, b) => b.used - a.used).map(v => ({ id: v.id, username: v.username }));
+      return vault.filter(v => sameSite(v.origin, origin)).sort((a, b) => ((b.origin === origin) - (a.origin === origin)) || b.used - a.used).map(v => ({ id: v.id, username: v.username, exact: v.origin === origin }));
     });
     ipcMain.handle('pw:fill', (e, id) => {
       const origin = senderOrigin(e);
       load();
       const v = vault.find(x => x.id === id);
-      if (!origin || !v || v.origin !== origin) return null;
+      if (!origin || !v || !sameSite(v.origin, origin)) return null;
       v.used = Date.now(); save();
       return { username: v.username, password: dec(v.pw) };
     });

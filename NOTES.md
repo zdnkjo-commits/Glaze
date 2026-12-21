@@ -1,17 +1,17 @@
-## Glaze 1.1.1 : plus léger et plus pratique 🔧
+## Glaze 1.1.2 : à ta taille 📏
 
-**🛡️ Mots de passe piratés**
-- Bouton **Changer** : Glaze ouvre la page « changer le mot de passe » du site et copie pour toi un nouveau mot de passe solide. Il te propose ensuite de l'enregistrer.
-- Bouton **D'où vient la fuite ?** : liste les fuites connues où apparaît l'adresse e-mail du compte (source : XposedOrNot).
+**📏 Taille de la barre du haut**
+- Paramètres › Apparence › Taille de la barre du haut : **Compacte**, **Normale** ou **Grande** (catégories, onglets, barre de recherche et barre latérale).
 
-**📥 Téléchargements**
-- Le bouton en haut à droite ouvre un **mini-panneau** façon Opera GX : derniers fichiers, progression, pause, « Ouvrir le dossier » et « Voir plus ».
-- Page Téléchargements : clic sur une ligne pour ouvrir le fichier, boutons **Ouvrir** et **Dossier** bien visibles, ouverture de dossier plus fiable.
+**🔑 Mots de passe : pré-remplissage réparé**
+- Glaze **pré-remplit tout seul** l'identifiant et le mot de passe quand une page de connexion s'ouvre (comme Chrome), même si le formulaire apparaît après le chargement.
+- Les mots de passe marchent sur tout le site : un compte enregistré sur login.site.fr est proposé sur www.site.fr.
+- La liste des comptes ne disparaît plus quand la page bouge, s'affiche au-dessus des fenêtres de connexion des sites, et réapparaît au clic sur un champ déjà sélectionné.
 
-**🪟 Onglet dans une nouvelle fenêtre**
-- Glisse un onglet hors de Glaze (sur ton 2e écran) : il s'ouvre dans sa propre fenêtre, sans recharger la page. Bouton « Remettre dans Glaze » pour le ramener. Aussi au clic droit sur un onglet.
+**✨ Style Verre (bêta)**
+- Mention **BÊTA** sur le style Verre.
+- Boutons corrigés : plus de problème d'affichage au survol (par exemple « Remettre à zéro » dans Statistiques).
 
-**⚡ Moins de mémoire**
-- Les onglets d'un même site partagent un seul processus, le cache « retour » garde 1 page au lieu de 6, plus de processus de réserve en double : environ **20 % de RAM en moins** à onglets égaux.
-- Les panneaux de la barre latérale inutilisés depuis 8 minutes se libèrent (sauf messageries comme WhatsApp ou Discord).
-- Le moteur audio se libère après 20 secondes sans son.
+**🐛 Corrections**
+- Les onglets ouverts dans une fenêtre séparée sont gardés au redémarrage.
+- Icônes de sites non sécurisés (http) correctement affichées dans Onglets gourmands.

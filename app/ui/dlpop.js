@@ -13,6 +13,7 @@ window.dlp.onData((d) => {
   document.body.className = (d.theme === 'light' ? 'light' : 'dark') + (first ? '' : ' on');
   document.body.style.setProperty('--a', d.accent || '#6f9bff');
   $('card').style.right = Math.max(8, d.right) + 'px';
+  if (d.top) $('card').style.top = d.top + 'px';
   const box = $('list');
   const items = (d.items || []).slice().reverse().slice(0, 8);
   if (!items.length) box.innerHTML = '<div class="empty">Aucun téléchargement pour l\'instant.</div>';
