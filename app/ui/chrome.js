@@ -137,8 +137,11 @@ function render(s) {
 
   $('blocked').textContent = !s.settings.adblock ? 'off' : (s.siteAllowed ? 'off' : s.blockedTab);
   $('shield').classList.toggle('allowed', !!s.siteAllowed);
-  $('vpn').classList.toggle('on', !!(s.vpn && s.vpn.on));
-  $('vpn').title = s.vpn && s.vpn.on ? `VPN (bêta) activé : ${s.vpn.name}` : 'VPN (bêta) désactivé';
+  const vp = s.vpn || {};
+  $('vpn').classList.toggle('on', vp.state === 'on');
+  $('vpn').classList.toggle('connecting', vp.state === 'connecting');
+  $('vpnCc').textContent = vp.state === 'on' && vp.cc ? vp.cc : '';
+  $('vpn').title = vp.state === 'on' ? `VPN (bêta) activé : ${vp.name}` : vp.state === 'connecting' ? `VPN (bêta) : connexion… ${vp.pct} %` : 'VPN (bêta) désactivé : clic pour choisir un pays';
   document.body.classList.toggle('fullscreen', !!s.fullscreen);
   $('shield').classList.toggle('off', !s.settings.adblock);
   $('shield').title = s.siteAllowed ? 'Bloqueur coupé sur ce site (clic pour changer)' : s.settings.adblock ? `${s.blockedTab} pubs/traqueurs bloqués sur cette page · ${s.blockedTotal} depuis l'ouverture` : 'Bloqueur désactivé';

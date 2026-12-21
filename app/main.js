@@ -258,6 +258,7 @@ function pidMemMB(pid) { const m = appMetrics().find(x => x.pid === pid); return
 
 // Contexte partagé avec les modules
 const ctx = {
+  HOME,
   quitApp: () => { quitting = true; app.quit(); },
   get hiddenLong() { return hiddenInTray && Date.now() - hiddenSince > 110000; },
   openVirusTotal: (t) => openVirusTotal(t), vtForHash: (h) => vtForHash(h),
@@ -1329,17 +1330,23 @@ function toggleSiteAllowed(url) {
 }
 function vpnMenu() {
   if (!win) return;
-  const v = vpn.view(), st = vpn.status();
-  const t = [{ label: 'VPN (bêta)', enabled: false }];
-  if (!v.servers.length) {
-    t.push({ label: 'Aucun serveur : ajouter un serveur…', click: () => openInternal('glaze://vpn/') });
+  const v = vpn.view();
+  const label = v.state === 'connecting' ? `Connexion… ${v.pct} %` : v.state === 'on' ? `Activé : ${v.name}` : 'Activer le VPN';
+  const t = [{ label: 'VPN gratuit (bêta)', enabled: false }];
+  if (!v.torOk && !v.servers.length) {
+    t.push({ label: 'VPN indisponible sur cette installation', enabled: false });
   } else {
-    t.push({ type: 'checkbox', label: st.on ? `Activé : ${st.name}` : 'Activer le VPN', checked: st.on, click: () => vpn.setOn(!st.on) });
+    t.push({ type: 'checkbox', label, checked: !!v.on, click: () => vpn.setOn(!v.on) });
+    if (v.err) t.push({ label: v.err, enabled: false });
     t.push({ type: 'separator' });
-    for (const s of v.servers) t.push({ type: 'radio', label: s.name, checked: s.id === v.active, click: () => vpn.select(s.id) });
-    t.push({ type: 'separator' }, { label: 'Gérer les serveurs et vérifier mon adresse IP…', click: () => openInternal('glaze://vpn/') });
+    if (v.torOk) for (const [c, n] of v.countries) t.push({ type: 'radio', label: n, checked: v.mode === 'tor' && v.country === c, click: () => vpn.country(c) });
+    if (v.servers.length) {
+      t.push({ type: 'separator' }, { label: 'Mes serveurs', enabled: false });
+      for (const s of v.servers) t.push({ type: 'radio', label: s.name, checked: v.mode === 'custom' && s.id === v.active, click: () => vpn.select(s.id) });
+    }
   }
-  t.push({ type: 'separator' }, { label: 'Ne protège que la navigation dans Glaze', enabled: false });
+  t.push({ type: 'separator' }, { label: 'Vérifier mon adresse IP et réglages…', click: () => openInternal('glaze://vpn/') });
+  t.push({ label: 'Protège la navigation dans Glaze uniquement', enabled: false });
   Menu.buildFromTemplate(t).popup({ window: win });
 }
 

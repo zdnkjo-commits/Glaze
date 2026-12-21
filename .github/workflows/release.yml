@@ -54,6 +54,20 @@ jobs:
           rm -rf node_modules/electron/dist
           cd node_modules/sql.js/dist && ls | grep -v -E '^sql-wasm\.(js|wasm)$' | xargs rm -rf
 
+      - name: Ajouter Tor (VPN gratuit intégré)
+        shell: bash
+        run: |
+          TOR_VERSION=16.0.4
+          TOR_SHA256=a604c095282582fb7a466a47c945715f0ea148cbe8bbfe71a070970c702dbbd9
+          curl -sSL -o tor.tar.gz "https://dist.torproject.org/torbrowser/${TOR_VERSION}/tor-expert-bundle-windows-x86_64-${TOR_VERSION}.tar.gz"
+          echo "${TOR_SHA256}  tor.tar.gz" | sha256sum -c -
+          mkdir -p torx build/Glaze/resources/tor
+          tar xzf tor.tar.gz -C torx
+          cp torx/tor/tor.exe build/Glaze/resources/tor/
+          cp torx/data/geoip torx/data/geoip6 build/Glaze/resources/tor/
+          cp torx/docs/tor.txt build/Glaze/resources/tor/LICENSE-tor.txt
+          ls -la build/Glaze/resources/tor
+
       - name: Icône et version de Glaze.exe
         shell: bash
         run: |

@@ -1,12 +1,13 @@
-🌍 **Nouveau : VPN (bêta)**
-• Bouton globe dans la barre d'outils, activable en 1 clic
-• Ajoute tes serveurs (HTTP, HTTPS, SOCKS5)
-• Vérifie ton adresse IP et ton pays
+🌍 **VPN gratuit pour tous (bêta)**
+• Globe dans la barre d'outils → choisis un pays → c'est activé
+• 9 pays : France, USA, Allemagne, Suisse…
+• Gratuit, sans compte, sans réglage
 
-🔒 **Sécurité**
-• Pas de fuite d'IP par WebRTC
-• Mot de passe chiffré par Windows
+⚡ **Pratique**
+• Globe vert + code du pays quand c'est connecté
+• Les pages attendent la connexion au lieu de passer sans protection
 
 ⚠️ **Bêta**
+• Plus lent qu'une connexion normale (réseau Tor)
+• Certains sites peuvent demander un captcha
 • Protège seulement Glaze, pas tout le PC
-• Pas de serveurs fournis pour l'instant : utilise le tien

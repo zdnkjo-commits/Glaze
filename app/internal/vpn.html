@@ -18,6 +18,14 @@
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .msg{margin:10px 0 0;font-size:13px;min-height:18px}.msg.err{color:#ff6b7d}.msg.ok{color:var(--good)}
 .warn{display:flex;gap:10px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.ccgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cc{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--stroke);background:var(--glass);color:var(--text);font-weight:700;cursor:pointer;text-align:left;transition:background .2s,border-color .2s,transform .2s var(--spring),box-shadow .2s}
+.cc:hover{background:var(--glass-hi);transform:translateY(-2px)}
+.cc:active{transform:scale(.97)}
+.cc .fl{min-width:30px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.04em;background:var(--glass-hi)}
+.cc.sel .fl{background:rgba(255,255,255,.25)}
+.cc.sel{border-color:transparent;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 10px 26px -12px var(--accent)}
+.bar{height:5px;border-radius:3px;background:var(--glass-hi);overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s var(--ease)}
 .big{font-size:22px;font-weight:800;margin:2px 0}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--muted)}.dot.on{background:var(--good);box-shadow:0 0 10px var(--good)}
 </style>
@@ -26,19 +34,26 @@
 <div class="orbs" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
 <main class="page">
   <h1>VPN<span class="beta">BÊTA</span></h1>
-  <p class="sub">Fais passer la navigation de Glaze par un serveur de ton choix, comme le VPN d'Opera.</p>
+  <p class="sub">Gratuit et sans compte, comme le VPN d'Opera. Choisis un pays et c'est parti.</p>
 
   <section class="glass card rise" style="margin-bottom:14px">
     <div class="set" style="padding:0;border:0">
-      <div><h3><span class="dot" id="dot"></span><span id="state">VPN désactivé</span></h3><p id="stateSub">Ajoute un serveur ci-dessous pour pouvoir l'activer.</p></div>
+      <div><h3><span class="dot" id="dot"></span><span id="state">VPN désactivé</span></h3><p id="stateSub">Choisis un pays ci-dessous.</p></div>
       <button class="switch" role="switch" id="onoff" aria-label="Activer le VPN" aria-checked="false"></button>
     </div>
   </section>
 
+  <section class="glass card rise" style="margin-bottom:14px;animation-delay:.05s" id="ccCard">
+    <h3 style="margin:0 0 12px">Choisir un pays</h3>
+    <div class="ccgrid" id="ccs"></div>
+    <div class="bar" id="bar" hidden><i id="barI"></i></div>
+  </section>
+
+  <h2 class="day rise" style="animation-delay:.18s">Avancé : mes propres serveurs</h2>
   <section class="glass card rise" style="margin-bottom:14px;animation-delay:.05s">
     <h3 style="margin:0 0 4px">Mes serveurs</h3>
     <div id="list"></div>
-    <p class="status" id="empty" style="margin:6px 0 0">Aucun serveur pour l'instant.</p>
+    <p class="status" id="empty" style="margin:6px 0 0">Facultatif : si tu as ton propre serveur proxy, ajoute-le ici.</p>
   </section>
 
   <section class="glass card rise" style="margin-bottom:14px;animation-delay:.1s">
@@ -66,9 +81,9 @@
   <section class="glass card rise" style="animation-delay:.2s">
     <h3 style="margin:0 0 8px">À savoir (version bêta)</h3>
     <div class="warn"><span>•</span><span>Le VPN ne protège que la navigation dans Glaze, pas les autres programmes de ton PC.</span></div>
-    <div class="warn"><span>•</span><span>Glaze ne fournit pas de serveurs : tu utilises le tien ou celui d'un fournisseur qui te donne une adresse de proxy.</span></div>
-    <div class="warn"><span>•</span><span>Si le serveur ne répond pas, les pages ne se chargent pas. C'est voulu, pour ne jamais te faire passer sans protection par erreur.</span></div>
-    <div class="warn"><span>•</span><span>Le mot de passe est chiffré par Windows. Ton fournisseur voit ce que tu fais : choisis-en un de confiance.</span></div>
+    <div class="warn"><span>•</span><span>Le VPN gratuit utilise le réseau Tor : c'est plus lent qu'une connexion normale, et quelques sites (Google, Netflix…) peuvent te demander de prouver que tu n'es pas un robot ou te bloquer.</span></div>
+    <div class="warn"><span>•</span><span>Pendant la connexion, les pages attendent au lieu de passer sans protection. C'est voulu.</span></div>
+    <div class="warn"><span>•</span><span>Pour tes propres serveurs, le mot de passe est chiffré par Windows.</span></div>
     <div class="warn"><span>•</span><span>Ce n'est pas une garantie d'anonymat total. Dis-nous si quelque chose cloche, c'est une bêta.</span></div>
   </section>
 </main>
