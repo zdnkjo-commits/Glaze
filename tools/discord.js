@@ -7,8 +7,10 @@ const test = process.argv[3] === 'test';
 if (!hook) { console.log('Pas de secret DISCORD_WEBHOOK : annonce ignorée.'); process.exit(0); }
 const repo = 'https://github.com/zdnkjo-commits/Glaze';
 const logo = 'https://raw.githubusercontent.com/zdnkjo-commits/Glaze/main/app/assets/icon.png';
+// DISCORD.md = résumé court avec emojis pour la commu ; sinon on reprend les notes complètes
 let notes = '';
-try { notes = fs.readFileSync('NOTES.md', 'utf8').replace(/^##[^\n]*\n+/, '').trim(); } catch {}
+try { notes = fs.readFileSync('DISCORD.md', 'utf8').trim(); } catch {}
+if (!notes) { try { notes = fs.readFileSync('NOTES.md', 'utf8').replace(/^##[^\n]*\n+/, '').trim(); } catch {} }
 notes = notes.replace(/^\*\*(.+?)\*\*$/gm, '**$1**');
 if (notes.length > 3500) notes = notes.slice(0, 3500).replace(/\n[^\n]*$/, '') + '\n…';
 const dl = `${repo}/releases/download/v${version}/Glaze-Setup-${version}.exe`;
@@ -17,9 +19,9 @@ const embed = test ? {
   description: 'Chaque nouvelle version de Glaze sera annoncée ici, avec son lien de téléchargement.',
   color: 0x6f9bff, thumbnail: { url: logo }
 } : {
-  title: `Glaze ${version} est disponible`,
+  title: `✨ Glaze ${version} est dispo !`,
   url: `${repo}/releases/tag/v${version}`,
-  description: `${notes}\n\n**[⬇️ Télécharger Glaze ${version}](${dl})**\nDéjà installé ? Glaze se met à jour tout seul.`,
+  description: `${notes}\n\n**[⬇️ Télécharger](${dl})** · [📋 Détails](${repo}/releases/tag/v${version})\n*Déjà installé ? Glaze se met à jour tout seul.*`,
   color: 0x6f9bff, thumbnail: { url: logo }, timestamp: new Date().toISOString(),
   footer: { text: 'Glaze • mise à jour', icon_url: logo }
 };
