@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('aero', {
   onFlash: (fn) => ipcRenderer.on('flash', () => fn()),
   shield: send('ui:shield'),
   vpn: send('ui:vpn'),
+  dlPop: send('ui:dl-pop'),
+  detach: send('ui:detach'),
   find: send('ui:find'),
   findStop: send('ui:find-stop'),
   omniFocus: send('ui:omni-focus'),

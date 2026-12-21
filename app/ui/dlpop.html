@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Téléchargements</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;font:500 13px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden}
+body.dark{--bg:rgba(14,20,44,.97);--text:#eef3ff;--muted:#a9b6d6;--stroke:rgba(255,255,255,.14);--hi:rgba(255,255,255,.08)}
+body.light{--bg:rgba(250,252,255,.98);--text:#15233c;--muted:#5a6b88;--stroke:rgba(20,40,90,.12);--hi:rgba(20,40,90,.06)}
+.shade{position:fixed;inset:0}
+.card{position:absolute;top:118px;width:380px;max-height:470px;display:flex;flex-direction:column;border-radius:18px;background:var(--bg);color:var(--text);border:1px solid var(--stroke);box-shadow:0 24px 60px -18px rgba(0,0,0,.6);overflow:hidden;opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;transition:opacity .16s,transform .22s cubic-bezier(.34,1.56,.64,1)}
+body.on .card{opacity:1;transform:none}
+.head{display:flex;align-items:center;gap:8px;padding:14px 14px 8px}
+.head b{flex:1;font-size:15px}
+.list{overflow:auto;padding:0 6px 6px}
+.row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;cursor:pointer}
+.row:hover{background:var(--hi)}
+.ic{width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;color:#fff;background:var(--a,#6f9bff)}
+.mid{flex:1;min-width:0}
+.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.sub{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:4px;border-radius:2px;background:var(--hi);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a,#6f9bff);transition:width .3s}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.ib{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--muted)}
+.ib:hover{background:var(--hi);color:var(--text)}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.foot{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--stroke)}
+.foot button{flex:1;height:36px;border-radius:11px;border:1px solid var(--stroke);font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.foot button:hover{background:var(--hi)}
+.foot .pri{background:var(--a,#6f9bff);color:#fff;border-color:transparent}
+.empty{padding:26px 16px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body class="dark">
+<div class="shade" id="shade"></div>
+<div class="card" id="card" role="dialog" aria-label="Téléchargements récents">
+  <div class="head"><b>Téléchargements</b><button class="ib" id="x" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="list" id="list"></div>
+  <div class="foot">
+    <button id="folder"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Ouvrir le dossier</button>
+    <button class="pri" id="more">Voir plus</button>
+  </div>
+</div>
+<script src="dlpop.js"></script>
+</body>
+</html>

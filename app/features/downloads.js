@@ -79,15 +79,36 @@ module.exports = (ctx) => {
     return { active: active.length, progress: total ? rec / total : (active.length ? -1 : 0), completed: completedCount, any: list.length > 0 };
   }
 
+  // Ouvrir des dossiers de façon fiable sous Windows (avec repli sur l'Explorateur)
+  async function openFolder(dir) {
+    try { fs.mkdirSync(dir, { recursive: true }); } catch {}
+    const err = await shell.openPath(dir);
+    if (err && process.platform === 'win32') { try { require('child_process').spawn('explorer.exe', [dir], { detached: true, stdio: 'ignore' }).unref(); } catch {} }
+  }
+  function showFile(d) {
+    if (d && d.path && fs.existsSync(d.path)) shell.showItemInFolder(d.path);
+    else openFolder(d && d.path ? path.dirname(d.path) : app.getPath('downloads'));
+  }
+  const view = () => list.map(d => ({ ...d, exists: d.state === 'completed' ? fs.existsSync(d.path) : true }));
+  const act = {
+    list: () => view(),
+    open: (id) => { const d = list.find(x => x.id === id); if (d && fs.existsSync(d.path)) shell.openPath(d.path); else showFile(d); },
+    show: (id) => showFile(list.find(x => x.id === id)),
+    folder: () => openFolder(app.getPath('downloads')),
+    cancel: (id) => { const it = items.get(id); if (it) it.cancel(); },
+    pause: (id) => { const it = items.get(id); if (it) { it.isPaused() ? it.resume() : it.pause(); } },
+    vt: (id) => { const d = list.find(x => x.id === id); if (d) checkVT(d); }
+  };
+
   function registerIpc(ipcMain) {
     const guard = (fn) => (e, ...a) => (ctx.isInternal(e) ? fn(...a) : null);
-    ipcMain.handle('in:dl-vt', guard((id) => { const d = list.find(x => x.id === id); if (d) checkVT(d); }));
-    ipcMain.handle('in:dl-list', guard(() => list.map(d => ({ ...d, exists: d.state === 'completed' ? fs.existsSync(d.path) : true }))));
-    ipcMain.handle('in:dl-open', guard((id) => { const d = list.find(x => x.id === id); if (d) shell.openPath(d.path); }));
-    ipcMain.handle('in:dl-show', guard((id) => { const d = list.find(x => x.id === id); if (d) shell.showItemInFolder(d.path); }));
-    ipcMain.handle('in:dl-folder', guard(() => shell.openPath(app.getPath('downloads'))));
-    ipcMain.handle('in:dl-cancel', guard((id) => { const it = items.get(id); if (it) it.cancel(); }));
-    ipcMain.handle('in:dl-pause', guard((id) => { const it = items.get(id); if (it) { it.isPaused() ? it.resume() : it.pause(); } }));
+    ipcMain.handle('in:dl-vt', guard(act.vt));
+    ipcMain.handle('in:dl-list', guard(act.list));
+    ipcMain.handle('in:dl-open', guard(act.open));
+    ipcMain.handle('in:dl-show', guard(act.show));
+    ipcMain.handle('in:dl-folder', guard(act.folder));
+    ipcMain.handle('in:dl-cancel', guard(act.cancel));
+    ipcMain.handle('in:dl-pause', guard(act.pause));
     ipcMain.handle('in:dl-retry', guard((id) => {
       const d = list.find(x => x.id === id);
       if (d && ctx.win) { list = list.filter(x => x.id !== id); ctx.win.webContents.downloadURL(d.url); }
@@ -96,5 +117,5 @@ module.exports = (ctx) => {
     ipcMain.handle('in:dl-clear', guard(() => { list = list.filter(x => x.state === 'progressing'); persist(); ctx.pushState(); }));
   }
 
-  return { setup, summary, registerIpc };
+  return { setup, summary, registerIpc, act };
 };

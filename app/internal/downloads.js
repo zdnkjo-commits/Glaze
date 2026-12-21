@@ -37,7 +37,14 @@ async function draw() {
     const btn = (icon, label, fn) => { const b = document.createElement('button'); b.className = 'icbtn'; b.innerHTML = I[icon]; b.title = label; b.setAttribute('aria-label', label); b.onclick = async () => { await fn(); draw(); }; acts.appendChild(b); };
     if (d.state === 'progressing') { btn(d.paused ? 'play' : 'pause', d.paused ? 'Reprendre' : 'Pause', () => window.aerogel.dl.pause(d.id)); btn('x', 'Annuler', () => window.aerogel.dl.cancel(d.id)); }
     else {
-      if (d.state === 'completed' && d.exists) { btn('open', 'Ouvrir', () => window.aerogel.dl.open(d.id)); btn('folder', 'Afficher dans le dossier', () => window.aerogel.dl.show(d.id)); btn('shield', 'Vérifier avec VirusTotal', () => window.aerogel.dl.vt(d.id)); }
+      const tbtn = (text, label, fn, primary) => { const b = document.createElement('button'); b.className = 'btn' + (primary ? ' primary' : ''); b.style.cssText = 'height:32px;padding:0 12px;font-size:12.5px;margin-left:4px'; b.textContent = text; b.title = label; b.onclick = async (e) => { e.stopPropagation(); await fn(); draw(); }; acts.appendChild(b); };
+      if (d.state === 'completed' && d.exists) {
+        tbtn('Ouvrir', 'Ouvrir le fichier', () => window.aerogel.dl.open(d.id), true);
+        tbtn('Dossier', 'Afficher le fichier dans son dossier', () => window.aerogel.dl.show(d.id));
+        btn('shield', 'Vérifier avec VirusTotal', () => window.aerogel.dl.vt(d.id));
+        row.style.cursor = 'pointer'; row.title = 'Clic pour ouvrir';
+        row.onclick = (e) => { if (!e.target.closest('button')) window.aerogel.dl.open(d.id); };
+      } else if (d.state === 'completed') tbtn('Dossier', 'Ouvrir le dossier Téléchargements', () => window.aerogel.dl.folder());
       if (d.state !== 'completed') btn('retry', 'Réessayer', () => window.aerogel.dl.retry(d.id));
       btn('x', 'Retirer de la liste', () => window.aerogel.dl.remove(d.id));
     }

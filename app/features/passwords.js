@@ -111,9 +111,47 @@ module.exports = (ctx) => {
       const n = await pwnedCount(dec(v.pw));
       audit.res[v.id] = { ...(audit.res[v.id] || {}), pwned: n, weak: weakness(dec(v.pw)) };
       ctx.writeJSON('passwords-audit.json', audit);
-      if (n) ctx.addNotice({ key: 'pwned1', icon: 'key', timeout: 0, text: `Attention : ce mot de passe pour ${host(origin)} est connu des pirates (vu ${n.toLocaleString('fr-FR')} fois). Change-le.`, actions: [{ id: 'see', label: 'Voir', primary: true }], onAction: () => ctx.openInternal('glaze://passwords/') });
+      if (n) ctx.addNotice({ key: 'pwned1', icon: 'key', timeout: 0, text: `Attention : ce mot de passe pour ${host(origin)} est connu des pirates (vu ${n.toLocaleString('fr-FR')} fois).`, actions: [{ id: 'change', label: 'Le changer', primary: true }, { id: 'see', label: 'Voir' }], onAction: (a) => { if (a === 'change') changePassword(v.id); else ctx.openInternal('glaze://passwords/'); } });
     } catch {}
   }
+  // ---------- Changer un mot de passe piraté ----------
+  function strongPassword() {
+    const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!#$%&*+-=?@_'];
+    const all = sets.join(''); const b = crypto.randomBytes(18); let out = sets.map((set, i) => set[b[i] % set.length]);
+    for (let i = 4; i < 18; i++) out.push(all[b[i] % all.length]);
+    for (let i = out.length - 1; i > 0; i--) { const j = crypto.randomBytes(1)[0] % (i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+    return out.join('');
+  }
+  function changePassword(id) {
+    load(); const v = vault.find(x => x.id === id); if (!v) return false;
+    const pw = strongPassword();
+    clipboard.writeText(pw);
+    setTimeout(() => { if (clipboard.readText() === pw) clipboard.clear(); }, 120000);
+    // la plupart des sites renvoient cette adresse standard vers leur page « changer le mot de passe »
+    ctx.createTab(v.origin + '/.well-known/change-password', true);
+    ctx.addNotice({ key: 'pwchange', icon: 'key', timeout: 0,
+      text: `Nouveau mot de passe solide copié : colle-le (Ctrl+V) dans « nouveau mot de passe » sur ${host(v.origin)}. Glaze proposera de l'enregistrer.`,
+      actions: [{ id: 'ok', label: 'Compris', primary: true }], onAction: () => {} });
+    return true;
+  }
+  // ---------- D'où vient la fuite ? (fuites connues pour l'adresse e-mail du compte) ----------
+  const leakCache = new Map();
+  async function leaksFor(id) {
+    load(); const v = vault.find(x => x.id === id); if (!v) return null;
+    const email = String(v.username || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return { noEmail: true };
+    const c = leakCache.get(email); if (c && Date.now() - c.at < 864e5) return c.res;
+    let res;
+    try {
+      const r = await net.fetch('https://api.xposedornot.com/v1/check-email/' + encodeURIComponent(email), { headers: { 'User-Agent': 'Glaze-browser' } });
+      const j = await r.json();
+      const list = j && Array.isArray(j.breaches) ? (Array.isArray(j.breaches[0]) ? j.breaches[0] : j.breaches) : [];
+      res = { email, breaches: list.slice(0, 60), total: list.length };
+    } catch { res = { error: true }; }
+    if (!res.error) leakCache.set(email, { at: Date.now(), res });
+    return res;
+  }
+
   function start() {
     setTimeout(() => { load(); if (vault.length && Date.now() - (audit.at || 0) > 7 * 864e5) checkAll(true); }, 90000);
   }
@@ -172,6 +210,8 @@ module.exports = (ctx) => {
       setTimeout(() => { if (clipboard.readText() === pw) clipboard.clear(); }, 30000); // efface au bout de 30 s
     }));
     ipcMain.handle('in:pw-check', guard(() => checkAll(false)));
+    ipcMain.handle('in:pw-change', guard((id) => changePassword(id)));
+    ipcMain.handle('in:pw-leaks', guard((id) => leaksFor(id)));
     ipcMain.handle('in:pw-delete', guard((id) => { load(); vault = vault.filter(v => v.id !== id); save(); }));
     ipcMain.handle('in:pw-update', guard((id, username, password) => {
       load(); const v = vault.find(x => x.id === id);

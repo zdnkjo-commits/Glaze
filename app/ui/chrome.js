@@ -33,7 +33,7 @@ function buildTab(t) {
   el.addEventListener('contextmenu', (e) => { e.preventDefault(); window.aero.tabMenu(t.id); });
   el.querySelector('.audio').addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); window.aero.mute(t.id); });
   el.addEventListener('dragstart', (e) => { el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(t.id)); });
-  el.addEventListener('dragend', () => { el.classList.remove('dragging'); sendOrder(); });
+  el.addEventListener('dragend', (e) => { el.classList.remove('dragging'); sendOrder(); if (e.dataTransfer && e.dataTransfer.dropEffect === 'none') window.aero.detach(t.id); });
   el.addEventListener('dragover', (e) => {
     e.preventDefault();
     const dragging = tabsEl.querySelector('.dragging');
@@ -327,7 +327,7 @@ function renderExtras(s) {
 }
 $('nClose').onclick = () => { if (noticeId) window.aero.notice(noticeId, 'dismiss'); };
 $('pip').onclick = () => window.aero.pip();
-$('dl').onclick = () => window.aero.open('glaze://downloads/');
+$('dl').onclick = () => { const r = $('dl').getBoundingClientRect(); window.aero.dlPop(Math.round(innerWidth - r.right - 4)); };
 $('sbPw').onclick = () => window.aero.open('glaze://passwords/');
 document.addEventListener('mousedown', (e) => { if (e.button === 0 && e.target.closest('.nb, .sb, .winbtns button, .star')) Sfx.play('click'); });
 

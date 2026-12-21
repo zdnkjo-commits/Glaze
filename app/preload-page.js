@@ -44,7 +44,7 @@ if (location.protocol === 'glaze:') {
     },
     pw: {
       list: inv('in:pw-list'), reveal: inv('in:pw-reveal'), copy: inv('in:pw-copy'), remove: inv('in:pw-delete'),
-      update: inv('in:pw-update'), add: inv('in:pw-add'), neverRemove: inv('in:pw-never-remove'), importCSV: inv('in:pw-import'), check: inv('in:pw-check')
+      update: inv('in:pw-update'), add: inv('in:pw-add'), neverRemove: inv('in:pw-never-remove'), importCSV: inv('in:pw-import'), check: inv('in:pw-check'), change: inv('in:pw-change'), leaks: inv('in:pw-leaks')
     },
     sync: { status: inv('in:sync-status'), enable: inv('in:sync-enable'), disable: inv('in:sync-disable'), now: inv('in:sync-now'), code: inv('in:sync-code'), rename: inv('in:sync-rename'), pick: inv('in:sync-pick'), openTab: inv('in:sync-open-tab') },
     importer: { detect: inv('in:import-detect'), run: inv('in:import-run') },

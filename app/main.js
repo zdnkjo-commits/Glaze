@@ -7,7 +7,11 @@ const os = require('os');
 const { pathToFileURL } = require('url');
 
 // ---------- Réglages de vitesse (Chromium) ----------
-app.commandLine.appendSwitch('enable-features', 'ParallelDownloading,BackForwardCache');
+// Mémoire : les onglets d'un même site partagent un processus (toutes les pages glaze:// n'en utilisent qu'un),
+// le cache « retour arrière » garde 1 page au lieu de 6, et pas de processus de réserve en plus de notre onglet de réserve.
+app.commandLine.appendSwitch('process-per-site');
+app.commandLine.appendSwitch('enable-features', 'ParallelDownloading,BackForwardCache:cache_size/1');
+app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess,MediaRouter,DialMediaRouteProvider,OptimizationHints,Translate');
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('enable-zero-copy');
 app.commandLine.appendSwitch('enable-quic');
@@ -479,6 +483,7 @@ function layout() {
     if (peek.view) { win.contentView.addChildView(peek.view); const pw = Math.min(1100, Math.round(w * 0.82)), ph = Math.round(h * 0.8); peek.view.setBounds({ x: Math.round((w - pw) / 2), y: Math.round((h - ph) / 2) + 26, width: pw, height: ph - 26 }); }
   }
   if (palView) { win.contentView.addChildView(palView); palView.setBounds({ x: 0, y: 0, width: w, height: h }); }
+  if (dlpView) { win.contentView.addChildView(dlpView); dlpView.setBounds({ x: 0, y: 0, width: w, height: h }); }
   if (welView) { win.contentView.addChildView(welView); welView.setBounds({ x: 0, y: 0, width: w, height: h }); }
   if (dlgView) { win.contentView.addChildView(dlgView); dlgView.setBounds({ x: 0, y: 0, width: w, height: h }); } // toujours au-dessus
 }
@@ -743,6 +748,69 @@ function closeTab(id) {
   } else pushState();
 }
 
+// ---------- Onglet détaché dans sa propre fenêtre (glisser un onglet hors de Glaze, comme Opera GX) ----------
+const detached = new Map(); // id de fenêtre -> { dw, tab }
+const DET_BAR = 44;
+function detachTab(id, pt) {
+  const i = tabs.findIndex(t => t.id === id);
+  if (i < 0 || !win) return;
+  const tab = tabs[i];
+  if (inSplit(id)) endSplit();
+  if (!tab.view) { makeView(tab); tab.sleeping = false; tab.view.webContents.loadURL(tab.url || HOME).catch(() => {}); }
+  const p = pt || screen.getCursorScreenPoint();
+  const [W, H] = win.getSize();
+  const w = Math.min(1200, Math.max(720, Math.round(W * 0.8))), h = Math.min(820, Math.max(500, Math.round(H * 0.8)));
+  const isWin = process.platform === 'win32';
+  const dw = new BrowserWindow({
+    x: Math.round(p.x - w / 2), y: Math.round(p.y - 20), width: w, height: h, minWidth: 420, minHeight: 300, frame: false, show: false,
+    backgroundColor: isWin ? '#00000000' : '#0b1430', backgroundMaterial: isWin ? 'acrylic' : undefined, roundedCorners: true,
+    icon: path.join(__dirname, 'assets', 'icon.png'), title: tab.title || 'Glaze',
+    webPreferences: { preload: path.join(__dirname, 'preload-detached.js'), contextIsolation: true, sandbox: true }
+  });
+  dw.loadFile(path.join(__dirname, 'ui', 'detached.html'));
+  // on retire l'onglet de la fenêtre principale sans fermer la page (elle garde son état : vidéo, formulaire…)
+  tabs.splice(i, 1);
+  try { win.contentView.removeChildView(tab.view); } catch {}
+  if (activeId === id) {
+    activeId = null;
+    const same = tabs.filter(t => t.cat === tab.cat);
+    if (!same.length) createTab(HOME, true, tab.cat); else activateTab((tabs.slice(i).find(t => t.cat === tab.cat) || same[same.length - 1]).id);
+  } else pushState();
+  const entry = { dw, tab, attaching: false };
+  detached.set(dw.id, entry);
+  dw.contentView.addChildView(tab.view);
+  const fit = () => { if (dw.isDestroyed() || !tab.view) return; const [cw, ch] = dw.getContentSize(); tab.view.setBounds({ x: 6, y: DET_BAR, width: cw - 12, height: ch - DET_BAR - 6 }); };
+  fit(); dw.on('resize', fit);
+  const send = () => {
+    if (dw.isDestroyed() || !tab.view) return;
+    const wc = tab.view.webContents;
+    dw.webContents.send('det:state', { title: tab.title, url: tab.url, favicon: tab.favicon, theme: settings.theme, canBack: wc.navigationHistory.canGoBack(), canForward: wc.navigationHistory.canGoForward() });
+    dw.setTitle((tab.title || 'Glaze') + ' – Glaze');
+  };
+  entry.send = send;
+  const wc = tab.view.webContents;
+  const onChange = () => send();
+  for (const ev of ['page-title-updated', 'did-navigate', 'did-navigate-in-page', 'page-favicon-updated', 'did-stop-loading']) wc.on(ev, onChange);
+  entry.off = () => { for (const ev of ['page-title-updated', 'did-navigate', 'did-navigate-in-page', 'page-favicon-updated', 'did-stop-loading']) wc.removeListener(ev, onChange); };
+  dw.webContents.on('did-finish-load', send);
+  dw.once('ready-to-show', () => { dw.show(); wc.focus(); });
+  dw.on('closed', () => {
+    detached.delete(dw.id);
+    if (!entry.attaching && tab.view) { try { tab.view.webContents.close(); } catch {} tab.view = null; }
+  });
+}
+function attachTab(entry) {
+  const { dw, tab } = entry;
+  entry.attaching = true;
+  if (entry.off) entry.off();
+  try { dw.contentView.removeChildView(tab.view); } catch {}
+  tab.cat = activeCat;
+  tabs.push(tab);
+  activateTab(tab.id);
+  dw.close();
+  showWin();
+}
+
 function sortPinned() { // onglets épinglés toujours en tête de leur catégorie
   const order = new Map(tabs.map((t, i) => [t, i]));
   tabs.sort((a, b) => (a.cat === b.cat ? ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || order.get(a) - order.get(b) : order.get(a) - order.get(b)));
@@ -922,6 +990,31 @@ function closeWelcome() {
   const t = activeTab(); if (t && t.view) t.view.webContents.focus();
 }
 
+// ---------- Mini-panneau des téléchargements (façon Opera GX) ----------
+let dlpView = null, dlpTimer = null, dlpRight = 120;
+function sendDlp() {
+  if (!dlpView) return;
+  dlpView.webContents.send('dlp:data', { items: downloads.act.list(), theme: settings.theme, accent: settings.accent, right: dlpRight });
+}
+function openDlPop(right) {
+  if (!win) return;
+  if (dlpView) { closeDlPop(); return; }
+  dlpRight = Number(right) || 120;
+  const v = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'preload-dlpop.js'), contextIsolation: true, sandbox: true } });
+  v.setBackgroundColor('#00000000');
+  dlpView = v; layout();
+  v.webContents.loadFile(path.join(__dirname, 'ui', 'dlpop.html'));
+  v.webContents.once('did-finish-load', () => { sendDlp(); v.webContents.focus(); });
+  dlpTimer = setInterval(sendDlp, 700);
+}
+function closeDlPop() {
+  clearInterval(dlpTimer);
+  if (!dlpView) return;
+  try { win.contentView.removeChildView(dlpView); } catch {}
+  try { dlpView.webContents.close(); } catch {}
+  dlpView = null;
+}
+
 // ---------- Recherche éclair (Ctrl+K) ----------
 let palView = null;
 function openPalette() {
@@ -1024,6 +1117,7 @@ function tabMenu(tabId) {
     { label: t.pinned ? 'Détacher l\'onglet' : 'Épingler l\'onglet', click: () => togglePin(t.id) },
     ...(t.view ? [{ label: t.muted ? 'Réactiver le son' : 'Couper le son de l\'onglet', click: () => toggleMute(t.id) }] : []),
     { label: 'Dupliquer', click: () => createTab(t.url, true, t.cat) },
+    { label: 'Ouvrir dans une nouvelle fenêtre', click: () => { const b = win.getBounds(); detachTab(t.id, { x: b.x + b.width / 2 + 60, y: b.y + 80 }); } },
     ...(/^https?:/.test(t.url) ? [{ label: 'Ouvrir en overlay (par-dessus les jeux)', click: () => overlay.open(t.url) }] : []),
     { label: t.sleeping ? 'Onglet en veille' : 'Mettre en veille', enabled: !t.sleeping && t.id !== activeId, click: () => { sleepTab(t); pushState(); } },
     { type: 'separator' },
@@ -1109,12 +1203,25 @@ function ensurePanel(id) {
   if (!p.internal) savePanels();
   return view;
 }
+// Messageries : gardées en mémoire pour les notifications. Les autres se libèrent quand on ne s'en sert plus.
+const KEEP_ALIVE = /whatsapp|discord|messenger|telegram|snapchat|instagram/i;
+const keepAlive = (id) => PANELS[id] && !PANELS[id].internal && KEEP_ALIVE.test(id + ' ' + PANELS[id].url);
 function savePanels() {
-  writeJSON('panels.json', Object.keys(panelViews).filter(id => !PANELS[id].internal));
+  writeJSON('panels.json', Object.keys(panelViews).filter(id => keepAlive(id)));
 }
+const panelHiddenAt = {};
+setInterval(() => {
+  for (const id of Object.keys(panelViews)) {
+    if (id === openPanel || keepAlive(id)) { delete panelHiddenAt[id]; continue; }
+    const v = panelViews[id];
+    if (v.webContents.isCurrentlyAudible()) { panelHiddenAt[id] = Date.now(); continue; }
+    if (!panelHiddenAt[id]) panelHiddenAt[id] = Date.now();
+    else if (Date.now() - panelHiddenAt[id] > 8 * 60000) { delete panelHiddenAt[id]; destroyPanel(id); pushState(); }
+  }
+}, 60000);
 function restorePanels() {
   if (!settings.keepPanels || !settings.sidebar) return;
-  for (const id of readJSON('panels.json', [])) if (PANELS[id] && !PANELS[id].internal) ensurePanel(id);
+  for (const id of readJSON('panels.json', [])) if (keepAlive(id)) ensurePanel(id);
   pushState();
 }
 function destroyPanel(id) {
@@ -1798,6 +1905,33 @@ function registerIpc() {
   passwords.registerIpc(ipcMain);
   limits.registerIpc(ipcMain);
   vpn.registerIpc(ipcMain);
+  ipcMain.on('ui:detach', (e, id) => {
+    if (!win) return;
+    const p = screen.getCursorScreenPoint(), b = win.getBounds();
+    const inside = p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
+    if (!inside) detachTab(id, p);
+  });
+  ipcMain.on('det:cmd', (e, c) => {
+    const dw = BrowserWindow.fromWebContents(e.sender); if (!dw) return;
+    const entry = detached.get(dw.id); if (!entry || !entry.tab.view) return;
+    const wc = entry.tab.view.webContents;
+    if (c === 'back' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+    else if (c === 'forward' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+    else if (c === 'reload') wc.reload();
+    else if (c === 'attach') attachTab(entry);
+    else if (c === 'min') dw.minimize();
+    else if (c === 'max') dw.isMaximized() ? dw.unmaximize() : dw.maximize();
+    else if (c === 'close') dw.close();
+  });
+  ipcMain.on('ui:dl-pop', (e, right) => openDlPop(right));
+  ipcMain.on('dlp:close', (e) => { if (dlpView && e.sender === dlpView.webContents) closeDlPop(); });
+  ipcMain.on('dlp:act', (e, name, id) => {
+    if (!dlpView || e.sender !== dlpView.webContents) return;
+    if (name === 'more') { closeDlPop(); openInternal('glaze://downloads/'); return; }
+    if (name === 'open' || name === 'folder') closeDlPop();
+    if (downloads.act[name]) downloads.act[name](id);
+    setTimeout(sendDlp, 150);
+  });
   overlay.registerIpc();
   sync.registerIpc(ipcMain);
   promo.registerIpc();

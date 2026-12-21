@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'">
+<title>Glaze</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font:500 13px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none}
+body.dark{background:rgba(7,12,34,.85);color:#eef3ff;--muted:#a9b6d6;--hi:rgba(255,255,255,.1);--in:rgba(0,0,0,.25);--st:rgba(255,255,255,.12)}
+body.light{background:rgba(236,242,252,.85);color:#15233c;--muted:#4d6080;--hi:rgba(20,40,90,.08);--in:rgba(255,255,255,.7);--st:rgba(20,40,90,.12)}
+.bar{height:44px;display:flex;align-items:center;gap:4px;padding:0 0 0 8px;-webkit-app-region:drag}
+button{-webkit-app-region:no-drag;font:inherit;color:inherit;border:0;background:none;height:32px;min-width:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:default;padding:0 8px}
+button:hover{background:var(--hi)}
+button:disabled{opacity:.35}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.url{-webkit-app-region:no-drag;flex:1;min-width:80px;height:30px;border-radius:15px;background:var(--in);border:1px solid var(--st);display:flex;align-items:center;gap:8px;padding:0 12px;margin:0 6px;overflow:hidden}
+.url img{width:16px;height:16px;border-radius:4px}
+.url span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.url b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.back{background:var(--hi);font-weight:600}
+.win button{width:44px;height:44px;border-radius:0}
+.win .x:hover{background:#e0384b;color:#fff}
+</style>
+</head>
+<body class="dark">
+<div class="bar">
+  <button id="b" title="Retour" aria-label="Page précédente"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button id="f" title="Suivant" aria-label="Page suivante"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button id="r" title="Actualiser" aria-label="Actualiser"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+  <div class="url"><img id="fav" alt="" hidden><b id="t"></b><span id="u"></span></div>
+  <button class="back" id="att" title="Remettre cet onglet dans la fenêtre principale"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Remettre dans Glaze</button>
+  <div class="win" style="display:flex">
+    <button id="min" aria-label="Réduire"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="max" aria-label="Agrandir"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+    <button class="x" id="x" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</div>
+<script src="detached.js"></script>
+</body>
+</html>

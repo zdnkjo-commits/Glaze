@@ -50,6 +50,29 @@ function draw() {
         pwEl.textContent = await window.aerogel.pw.reveal(p.id); pwEl.dataset.shown = '1'; eye.title = 'Masquer';
         setTimeout(() => { if (pwEl.dataset.shown) { pwEl.textContent = '••••••••'; delete pwEl.dataset.shown; } }, 20000);
       });
+      const r = p.risk || {};
+      if (r.pwned || r.reused || r.weak) {
+        const tb = (text, title, fn, primary) => { const b = document.createElement('button'); b.className = 'btn' + (primary ? ' primary' : ''); b.style.cssText = 'height:30px;padding:0 11px;font-size:12px;margin-right:4px;white-space:nowrap'; b.textContent = text; b.title = title; b.onclick = fn; acts.prepend(b); return b; };
+        if (r.pwned) {
+          const det = document.createElement('div');
+          det.className = 'status'; det.style.cssText = 'font-size:12.5px;line-height:1.5;padding:2px 12px 12px 44px;display:none';
+          const lb = tb('D\'où vient la fuite ?', 'Voir les fuites connues pour ce compte', async () => {
+            if (det.style.display === 'block') { det.style.display = 'none'; return; }
+            det.style.display = 'block'; det.textContent = 'Recherche des fuites…';
+            const res = await window.aerogel.pw.leaks(p.id);
+            det.textContent = '';
+            const line = (t, strong) => { const d = document.createElement('div'); d.textContent = t; if (strong) d.style.cssText = 'color:var(--text);font-weight:600'; det.appendChild(d); };
+            line(`Ce mot de passe apparaît ${r.pwned.toLocaleString('fr-FR')} fois dans des fuites publiques (Have I Been Pwned). Cette base ne dit pas de quel site il vient.`);
+            if (!res || res.error) line('Impossible de vérifier les fuites de l\'adresse e-mail pour le moment.');
+            else if (res.noEmail) line('L\'identifiant n\'est pas une adresse e-mail : impossible de chercher les fuites du compte.');
+            else if (!res.total) line(`Aucune fuite connue pour ${res.email}. Le mot de passe a sans doute fuité via un autre compte où tu l'utilises.`, true);
+            else { line(`${res.email} apparaît dans ${res.total} fuite${res.total > 1 ? 's' : ''} connue${res.total > 1 ? 's' : ''} :`, true); line(res.breaches.join(', ') + (res.total > res.breaches.length ? '…' : '')); line('Source : XposedOrNot. Change le mot de passe sur ces sites, et partout où tu as réutilisé le même.'); }
+          });
+          lb.classList.remove('primary');
+          setTimeout(() => row.after(det), 0);
+        }
+        tb('Changer', 'Ouvrir la page du site pour changer ce mot de passe (un mot de passe solide est copié pour toi)', async () => { await window.aerogel.pw.change(p.id); Aero.toast('Nouveau mot de passe copié : colle-le sur le site'); }, true);
+      }
       btn('copy', 'Copier le mot de passe', async () => { await window.aerogel.pw.copy(p.id); Aero.toast('Mot de passe copié (effacé du presse-papiers dans 30 s)'); });
       btn('edit', 'Modifier', () => {
         editing = p.id;

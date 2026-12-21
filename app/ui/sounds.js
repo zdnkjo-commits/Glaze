@@ -38,6 +38,8 @@ window.Sfx = (() => {
       if (!enabled || !SOUNDS[name] || !init()) return;
       master.gain.value = volume;
       if (ac.state === 'suspended') ac.resume();
+      // libère le service audio de Windows après 20 s de silence (≈ 70 Mo)
+      clearTimeout(window.__sfxIdle); window.__sfxIdle = setTimeout(() => { try { ac.close(); } catch {} ac = null; master = null; }, 20000);
       try { SOUNDS[name](); } catch {}
     }
   };
