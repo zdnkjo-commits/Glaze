@@ -90,6 +90,7 @@ $('ghUser').addEventListener('input', () => {
 $('allowList').addEventListener('click', async (e) => { const b = e.target.closest('.arm'); if (b) { await window.aerogel.allowRemove(b.dataset.h); draw(); } });
 $('allowForm').addEventListener('submit', async (e) => { e.preventDefault(); const v = $('allowIn').value.trim(); if (v) { await window.aerogel.allowAdd(v); $('allowIn').value = ''; draw(); } });
 $('replayWelcome').onclick = () => window.aerogel.welcomeShow();
+$('openSync').onclick = () => window.aerogel.navigate('glaze://sync/');
 $('openVpn').onclick = () => window.aerogel.navigate('glaze://vpn/');
 window.aerogel.onUpdate(draw);
 draw();

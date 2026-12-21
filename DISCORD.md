@@ -1,7 +1,15 @@
-🪐 **Nouveau logo : la planète néon**
-• Une planète en traits néon cyan → violet sur fond nuit
+🏷️ **Codes promo automatiques**
+• Dans un panier, Glaze teste les codes et garde le meilleur
+• Il te dit combien tu as économisé
 
-🖥️ **Partout**
-• Icône du programme et de la barre des tâches
-• Installateur, barre des onglets, zone de notification
-• Présentation animée : la planète se dessine trait par trait
+🔄 **Synchronisation en un bouton**
+• Favoris, mots de passe, notes et réglages sur tous tes PC
+• Chiffré, sans compte, via ton OneDrive
+
+🛡️ **Mots de passe piratés**
+• Alerte si un de tes mots de passe a fuité
+• Repère aussi les faibles et les réutilisés
+
+🎮 **Overlay en jeu**
+• Un guide ou une vidéo par-dessus ton jeu
+• Alt+Maj+O pour afficher/cacher, transparence réglable

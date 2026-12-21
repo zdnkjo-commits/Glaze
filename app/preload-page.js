@@ -44,8 +44,9 @@ if (location.protocol === 'glaze:') {
     },
     pw: {
       list: inv('in:pw-list'), reveal: inv('in:pw-reveal'), copy: inv('in:pw-copy'), remove: inv('in:pw-delete'),
-      update: inv('in:pw-update'), add: inv('in:pw-add'), neverRemove: inv('in:pw-never-remove'), importCSV: inv('in:pw-import')
+      update: inv('in:pw-update'), add: inv('in:pw-add'), neverRemove: inv('in:pw-never-remove'), importCSV: inv('in:pw-import'), check: inv('in:pw-check')
     },
+    sync: { status: inv('in:sync-status'), enable: inv('in:sync-enable'), disable: inv('in:sync-disable'), now: inv('in:sync-now'), code: inv('in:sync-code'), rename: inv('in:sync-rename'), pick: inv('in:sync-pick'), openTab: inv('in:sync-open-tab') },
     importer: { detect: inv('in:import-detect'), run: inv('in:import-run') },
     onUpdate: (fn) => ipcRenderer.on('internal-update', () => fn())
   });
@@ -201,4 +202,125 @@ if (location.protocol === 'glaze:') {
     const root = scope(b);
     if (pwField(root)) setTimeout(() => capture(root), 0);
   }, true);
+
+  // ---------------- Codes promo automatiques ----------------
+  // Repère la case « code promo » d'un panier, teste les codes connus un par un et garde celui qui fait le plus baisser le total.
+  if (window.top === window) setupPromo();
+  function setupPromo() {
+    const FIELD_RE = /promo|coupon|voucher|discount|r[ée]duc|code ?(cadeau|avantage|de r[ée]duction)|bon d.achat|gift ?code|codepromo/i;
+    const BTN_RE = /^(appliquer|apply|valider|ok|utiliser|ajouter|use|redeem|submit|activer|envoyer|go|►|→|>)$/i;
+    const KEY = 'glaze-promo-run';
+    let pill = null, running = false, codes = null, enabled = null;
+    const attrs = (el) => [el.name, el.id, el.placeholder, el.getAttribute('aria-label'), el.getAttribute('autocomplete'), el.className, (el.labels && el.labels[0] && el.labels[0].innerText) || ''].join(' ');
+    function findField() {
+      for (const el of document.querySelectorAll('input:not([type=hidden]):not([type=password]):not([type=checkbox]):not([type=radio]):not([type=email])')) {
+        if (!el.offsetParent || el.disabled || el.readOnly) continue;
+        if (FIELD_RE.test(attrs(el))) return el;
+      }
+      return null;
+    }
+    function findButton(input) {
+      const near = [];
+      let node = input.parentElement;
+      for (let d = 0; node && d < 4; d++, node = node.parentElement) near.push(...node.querySelectorAll('button, input[type=submit], [role=button]'));
+      const vis = near.filter(b => b.offsetParent && !b.disabled);
+      return vis.find(b => BTN_RE.test((b.innerText || b.value || b.getAttribute('aria-label') || '').trim())) || (input.form && [...input.form.querySelectorAll('button, input[type=submit]')].find(b => b.offsetParent)) || vis[0] || null;
+    }
+    const PRICE = /(\d{1,3}(?:[ \u00a0.\u202f]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{2})?)\s*(?:€|eur|\$|£)|(?:€|\$|£)\s*(\d{1,3}(?:[ ,.\u00a0]\d{3})*(?:[.,]\d{2})?)/i;
+    const num = (t) => { const m = String(t).match(PRICE); if (!m) return null; let v = (m[1] || m[2]).replace(/[ \u00a0\u202f]/g, ''); if (/,\d{2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(/,/g, ''); const n = parseFloat(v); return isFinite(n) ? n : null; };
+    function readTotal() {
+      let best = null;
+      for (const el of document.querySelectorAll('div, span, td, th, p, li, dd, dt, strong, b')) {
+        if (!el.offsetParent || el.children.length > 6) continue;
+        const t = (el.innerText || '').trim();
+        if (t.length > 80 || !/total|à payer|montant/i.test(t) || /sous[- ]?total|subtotal|hors|ht\b|économ|savings?/i.test(t)) continue;
+        let v = num(t);
+        if (v === null) { const sib = el.nextElementSibling || (el.parentElement && el.parentElement.lastElementChild); if (sib) v = num(sib.innerText || ''); }
+        if (v !== null) best = v; // le dernier « total » de la page est en général le total final
+      }
+      return best;
+    }
+    function setValue(input, v) {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      input.focus(); set.call(input, v);
+      input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    async function settle() { // attend que la page ait fini de réagir
+      let last = document.body.innerHTML.length, still = 0;
+      for (let i = 0; i < 25 && still < 3; i++) { await wait(200); const n = document.body.innerHTML.length; still = n === last ? still + 1 : 0; last = n; }
+    }
+    async function apply(code) {
+      const input = findField(); if (!input) return false;
+      setValue(input, code);
+      const btn = findButton(input);
+      if (btn) btn.click(); else input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await settle();
+      return true;
+    }
+    function saveRun(r) { try { sessionStorage.setItem(KEY, JSON.stringify(r)); } catch {} }
+    function loadRun() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch { return null; } }
+    function clearRun() { try { sessionStorage.removeItem(KEY); } catch {} }
+    async function run(resume) {
+      if (running) return; running = true;
+      const r = resume || { codes: codes.slice(0, 25), i: 0, base: readTotal(), results: [] };
+      saveRun(r);
+      for (; r.i < r.codes.length; r.i++) {
+        label(`Glaze teste ${r.i + 1}/${r.codes.length}…`, true);
+        saveRun({ ...r, i: r.i + 1 }); // si la page se recharge, on reprend au code suivant
+        if (!await apply(r.codes[r.i])) break;
+        r.results.push({ code: r.codes[r.i], total: readTotal() });
+        saveRun({ ...r, i: r.i + 1 });
+      }
+      finish(r);
+    }
+    async function finish(r) {
+      clearRun();
+      const ok = r.results.filter(x => x.total !== null && r.base !== null && x.total < r.base - 0.009).sort((a, b) => a.total - b.total);
+      const best = ok[0];
+      if (best) { await apply(best.code); ipcRenderer.send('promo:result', { host: location.hostname, code: best.code, saved: Math.round((r.base - best.total) * 100) / 100, tried: r.results.length }); label(`Code ${best.code} appliqué`, false); }
+      else { const input = findField(); if (input) setValue(input, ''); ipcRenderer.send('promo:result', { host: location.hostname, code: null, tried: r.results.length, noTotal: r.base === null }); label('Aucun code n\'a marché', false); }
+      running = false; enabled = false; // une seule fois par page
+      setTimeout(() => { if (pill) { pill.remove(); pill = null; } }, 6000);
+    }
+    function label(text, busy) {
+      if (!pill) return;
+      const b = pill.shadowRoot.querySelector('button'); b.textContent = text; b.disabled = !!busy;
+    }
+    function showPill(input) {
+      if (pill || !codes || !codes.length) return;
+      pill = document.createElement('glaze-promo');
+      const sh = pill.attachShadow({ mode: 'closed' });
+      sh.innerHTML = `<style>button{all:initial;font:600 12.5px system-ui,"Segoe UI",sans-serif;color:#fff;background:linear-gradient(135deg,#5fd0ff,#7a6bff);padding:7px 12px;border-radius:999px;cursor:pointer;box-shadow:0 8px 22px -8px #6a6bff;white-space:nowrap}button:disabled{opacity:.85;cursor:default}span{all:initial;font:600 14px system-ui;color:#fff;margin-left:6px;cursor:pointer}</style><button></button><span title="Fermer">×</span>`;
+      sh.querySelector('button').textContent = `Glaze : tester ${codes.length} code${codes.length > 1 ? 's' : ''} promo`;
+      sh.querySelector('button').onclick = () => run(null);
+      sh.querySelector('span').onclick = () => { pill.remove(); pill = null; enabled = false; };
+      Object.assign(pill.style, { position: 'fixed', zIndex: 2147483647, display: 'flex', alignItems: 'center' });
+      const place = () => { if (!pill) return; const r = input.getBoundingClientRect(); pill.style.left = Math.max(8, Math.min(innerWidth - 300, r.left)) + 'px'; pill.style.top = (r.bottom + 6 > innerHeight - 40 ? r.top - 40 : r.bottom + 6) + 'px'; };
+      place(); addEventListener('scroll', place, { passive: true }); addEventListener('resize', place);
+      document.documentElement.appendChild(pill);
+    }
+    async function check() {
+      if (enabled === false || running) return;
+      const input = findField(); if (!input) return;
+      if (codes === null) {
+        codes = [];
+        try { const r = await ipcRenderer.invoke('promo:codes', location.hostname); enabled = r.enabled; codes = r.codes || []; } catch {}
+      }
+      if (!enabled) return;
+      const resume = loadRun();
+      if (resume && resume.i < resume.codes.length) { showPill(input); run(resume); return; }
+      if (resume) { showPill(input); finish(resume); return; }
+      showPill(input);
+    }
+    // retient les codes que tu tapes toi-même (pour les retester plus tard sur ce site)
+    document.addEventListener('change', (e) => {
+      const el = e.target; if (running || !(el instanceof HTMLInputElement) || !FIELD_RE.test(attrs(el))) return;
+      const v = el.value.trim(); if (/^[A-Za-z0-9_-]{3,30}$/.test(v)) ipcRenderer.send('promo:typed', { host: location.hostname, code: v });
+    }, true);
+    let t = null;
+    const kick = () => { clearTimeout(t); t = setTimeout(check, 700); };
+    addEventListener('DOMContentLoaded', kick);
+    new MutationObserver(() => { if (!pill && enabled !== false) kick(); }).observe(document, { childList: true, subtree: true });
+  }
 }

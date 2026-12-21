@@ -7,6 +7,24 @@ const I = {
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
 let data = { items: [], never: [], available: true };
+function riskBadge(r) {
+  if (!r) return '';
+  const tag = (t, c) => `<span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;white-space:nowrap;background:${c}22;color:${c}">${t}</span>`;
+  if (r.pwned) return tag('Piraté', '#ff5a6e');
+  if (r.reused) return tag('Réutilisé', '#ffb454');
+  if (r.weak) return tag('Faible', '#ffb454');
+  return '';
+}
+function drawAudit() {
+  const a = data.audit; if (!a) return;
+  const sub = $('auSub'), title = $('auTitle');
+  if (!a.at) { title.textContent = 'Mots de passe piratés'; sub.textContent = 'Glaze vérifie si tes mots de passe font partie de fuites connues, sans jamais les envoyer.'; return; }
+  const when = new Date(a.at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  title.textContent = a.pwned ? `${a.pwned} mot${a.pwned > 1 ? 's' : ''} de passe piraté${a.pwned > 1 ? 's' : ''} : change-${a.pwned > 1 ? 'les' : 'le'} vite` : 'Aucun mot de passe piraté';
+  title.style.color = a.pwned ? '#ff5a6e' : 'var(--good)';
+  const extra = [a.reused ? `${a.reused} réutilisé${a.reused > 1 ? 's' : ''}` : '', a.weak ? `${a.weak} faible${a.weak > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+  sub.textContent = `Vérifié le ${when}${extra ? ' · ' + extra : ''}${a.failed ? ' · certains sites de vérification n\'ont pas répondu' : ''}.`;
+}
 let editing = null;
 function resetForm() { editing = null; $('addForm').reset(); $('aUrl').readOnly = false; $('aPw').required = true; $('aPw').placeholder = ''; $('addForm').hidden = true; }
 
@@ -23,6 +41,7 @@ function draw() {
       row.className = 'hrow';
       row.innerHTML = `<img src="${Aero.esc(Aero.icon(p.origin))}" alt="" width="20" height="20" style="border-radius:5px;flex:none">
         <div style="flex:1;min-width:0"><div style="font-weight:600">${Aero.esc(p.host)}</div><div class="status" style="font-size:12.5px">${Aero.esc(p.username || '(sans identifiant)')}</div></div>
+        ${riskBadge(p.risk)}
         <span class="mono pw" style="min-width:110px;color:var(--muted)">••••••••</span><span class="acts" style="display:flex"></span>`;
       const acts = row.querySelector('.acts'), pwEl = row.querySelector('.pw');
       const btn = (icon, label, fn) => { const b = document.createElement('button'); b.className = 'icbtn'; b.innerHTML = I[icon]; b.title = label; b.setAttribute('aria-label', `${label} (${p.host})`); b.onclick = fn; acts.appendChild(b); return b; };
@@ -62,6 +81,11 @@ $('imp').onclick = async () => {
   if (!r) return;
   Aero.toast(r.error || `${r.imported} mots de passe importés`); load();
 };
-async function load() { await Aero.load(); data = await window.aerogel.pw.list(); draw(); }
+async function load() { await Aero.load(); data = await window.aerogel.pw.list(); draw(); drawAudit(); $('audit').hidden = !data.available || !data.items.length; }
+$('auBtn').onclick = async () => {
+  const b = $('auBtn'); b.disabled = true; b.textContent = 'Vérification…';
+  try { await window.aerogel.pw.check(); } catch {}
+  b.disabled = false; b.textContent = 'Vérifier maintenant'; load();
+};
 window.aerogel.onUpdate(load);
 load();

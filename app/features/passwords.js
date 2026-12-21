@@ -1,7 +1,7 @@
 'use strict';
 // Gestionnaire de mots de passe : coffre chiffré par Windows (safeStorage / DPAPI), proposition d'enregistrement,
 // remplissage au clic, import CSV (export Chrome / Edge / Brave / Firefox).
-const { safeStorage, dialog, clipboard } = require('electron');
+const { safeStorage, dialog, clipboard, net } = require('electron');
 const fs = require('fs');
 const crypto = require('crypto');
 
@@ -48,6 +48,76 @@ module.exports = (ctx) => {
     if (!silent) save();
   }
 
+  // ---------- Alerte mots de passe piratés (Have I Been Pwned, k-anonymat) ----------
+  // Seuls les 5 premiers caractères de l'empreinte SHA-1 partent sur internet : le mot de passe, jamais.
+  let audit = ctx.readJSON('passwords-audit.json', { at: 0, res: {} }); // res[id] = { pwned, weak, reused }
+  const sha1 = (s) => crypto.createHash('sha1').update(s, 'utf8').digest('hex').toUpperCase();
+  const rangeCache = new Map();
+  async function pwnedCount(pw) {
+    const h = sha1(pw), pre = h.slice(0, 5), suf = h.slice(5);
+    let body = rangeCache.get(pre);
+    if (!body) {
+      const r = await net.fetch('https://api.pwnedpasswords.com/range/' + pre, { headers: { 'Add-Padding': 'true', 'User-Agent': 'Glaze-browser' } });
+      if (!r.ok) throw new Error('hibp ' + r.status);
+      body = await r.text(); rangeCache.set(pre, body);
+    }
+    const line = body.split('\n').find(l => l.startsWith(suf));
+    return line ? parseInt(line.split(':')[1], 10) || 0 : 0;
+  }
+  function weakness(pw) {
+    if (pw.length < 8) return true;
+    const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z0-9]/].filter(r => r.test(pw)).length;
+    return pw.length < 12 && kinds < 3;
+  }
+  let checking = null;
+  function checkAll(notify) {
+    if (checking) return checking;
+    checking = (async () => {
+      load();
+      const plain = new Map(vault.map(v => [v.id, dec(v.pw)]));
+      const count = {}; for (const pw of plain.values()) if (pw) count[pw] = (count[pw] || 0) + 1;
+      const res = {}; let failed = false;
+      for (const v of vault) {
+        const pw = plain.get(v.id); if (!pw) continue;
+        let pwned = 0;
+        try { pwned = await pwnedCount(pw); } catch { failed = true; pwned = (audit.res[v.id] || {}).pwned || 0; }
+        res[v.id] = { pwned, weak: weakness(pw), reused: count[pw] > 1 };
+      }
+      const before = new Set(Object.keys(audit.res).filter(k => audit.res[k].pwned));
+      audit = { at: Date.now(), res, failed };
+      ctx.writeJSON('passwords-audit.json', audit);
+      const fresh = Object.keys(res).filter(k => res[k].pwned && !before.has(k));
+      if (notify && fresh.length) ctx.addNotice({
+        key: 'pwned', icon: 'key', timeout: 0,
+        text: fresh.length === 1 ? 'Un de tes mots de passe a été piraté : change-le vite' : `${fresh.length} de tes mots de passe ont été piratés : change-les vite`,
+        actions: [{ id: 'see', label: 'Voir lesquels', primary: true }],
+        onAction: () => ctx.openInternal('glaze://passwords/')
+      });
+      ctx.broadcastInternal();
+      return summary();
+    })().finally(() => { checking = null; });
+    return checking;
+  }
+  function summary() {
+    const r = audit.res, ids = new Set(vault.map(v => v.id));
+    const list = Object.keys(r).filter(k => ids.has(k));
+    return { at: audit.at, failed: !!audit.failed, total: vault.length,
+      pwned: list.filter(k => r[k].pwned).length, weak: list.filter(k => r[k].weak).length, reused: list.filter(k => r[k].reused).length };
+  }
+  // vérifie le nouveau mot de passe tout de suite, et tout le coffre une fois par semaine
+  async function checkOne(origin, username) {
+    try {
+      load(); const v = vault.find(x => x.origin === origin && x.username === username); if (!v) return;
+      const n = await pwnedCount(dec(v.pw));
+      audit.res[v.id] = { ...(audit.res[v.id] || {}), pwned: n, weak: weakness(dec(v.pw)) };
+      ctx.writeJSON('passwords-audit.json', audit);
+      if (n) ctx.addNotice({ key: 'pwned1', icon: 'key', timeout: 0, text: `Attention : ce mot de passe pour ${host(origin)} est connu des pirates (vu ${n.toLocaleString('fr-FR')} fois). Change-le.`, actions: [{ id: 'see', label: 'Voir', primary: true }], onAction: () => ctx.openInternal('glaze://passwords/') });
+    } catch {}
+  }
+  function start() {
+    setTimeout(() => { load(); if (vault.length && Date.now() - (audit.at || 0) > 7 * 864e5) checkAll(true); }, 90000);
+  }
+
   function registerIpc(ipcMain) {
     // ---- depuis les pages web (script de remplissage) ----
     ipcMain.handle('pw:list', (e) => {
@@ -80,7 +150,7 @@ module.exports = (ctx) => {
         text: ex ? `Mettre à jour le mot de passe de ${username || 'ce compte'} sur ${host(origin)} ?` : `Enregistrer le mot de passe${username ? ' de ' + username : ''} pour ${host(origin)} ?`,
         actions: [{ id: 'save', label: ex ? 'Mettre à jour' : 'Enregistrer', primary: true }, { id: 'never', label: 'Jamais pour ce site' }],
         onAction: (a) => {
-          if (a === 'save') upsert(origin, username, password);
+          if (a === 'save') { upsert(origin, username, password); checkOne(origin, username); }
           else if (a === 'never') { never.push(origin); save(); }
           ctx.broadcastInternal();
         }
@@ -91,7 +161,7 @@ module.exports = (ctx) => {
     const guard = (fn) => (e, ...a) => (ctx.isInternal(e) ? fn(...a) : null);
     ipcMain.handle('in:pw-list', guard(() => {
       load();
-      return { available: canEncrypt(), never, items: vault.map(v => ({ id: v.id, origin: v.origin, host: host(v.origin), username: v.username, updated: v.updated })) };
+      return { available: canEncrypt(), never, audit: summary(), items: vault.map(v => ({ id: v.id, origin: v.origin, host: host(v.origin), username: v.username, updated: v.updated, risk: audit.res[v.id] || null })) };
     }));
     ipcMain.handle('in:pw-reveal', guard((id) => { load(); const v = vault.find(x => x.id === id); return v ? dec(v.pw) : ''; }));
     ipcMain.handle('in:pw-copy', guard((id) => {
@@ -101,6 +171,7 @@ module.exports = (ctx) => {
       clipboard.writeText(pw);
       setTimeout(() => { if (clipboard.readText() === pw) clipboard.clear(); }, 30000); // efface au bout de 30 s
     }));
+    ipcMain.handle('in:pw-check', guard(() => checkAll(false)));
     ipcMain.handle('in:pw-delete', guard((id) => { load(); vault = vault.filter(v => v.id !== id); save(); }));
     ipcMain.handle('in:pw-update', guard((id, username, password) => {
       load(); const v = vault.find(x => x.id === id);
@@ -108,11 +179,12 @@ module.exports = (ctx) => {
       if (typeof username === 'string') v.username = username.slice(0, 300);
       if (typeof password === 'string' && password) v.pw = enc(password.slice(0, 1000));
       v.updated = Date.now(); save();
+      if (typeof password === 'string' && password) checkOne(v.origin, v.username);
     }));
     ipcMain.handle('in:pw-add', guard((url, username, password) => {
       const origin = originOf(/^https?:/.test(url) ? url : 'https://' + url);
       if (!origin || !password) return false;
-      upsert(origin, String(username || ''), String(password)); return true;
+      upsert(origin, String(username || ''), String(password)); checkOne(origin, String(username || '')); return true;
     }));
     ipcMain.handle('in:pw-never-remove', guard((origin) => { load(); never = never.filter(o => o !== origin); save(); }));
     ipcMain.handle('in:pw-import', guard(async () => {
@@ -138,5 +210,19 @@ module.exports = (ctx) => {
       return { imported: n, file: r.filePaths[0] };
     }));
   }
-  return { registerIpc };
+  // pour la synchronisation
+  function exportPlain() { load(); return vault.map(v => ({ origin: v.origin, username: v.username, password: dec(v.pw), updated: v.updated, created: v.created })); }
+  function mergePlain(list) {
+    if (!canEncrypt() || !Array.isArray(list)) return 0;
+    load(); let n = 0;
+    for (const it of list) {
+      if (!it || !it.origin || !it.password) continue;
+      const ex = vault.find(v => v.origin === it.origin && v.username === it.username);
+      if (!ex) { vault.push({ id: crypto.randomUUID(), origin: it.origin, username: it.username || '', pw: enc(it.password), created: it.created || Date.now(), updated: it.updated || Date.now(), used: 0 }); n++; }
+      else if ((it.updated || 0) > (ex.updated || 0) && dec(ex.pw) !== it.password) { ex.pw = enc(it.password); ex.updated = it.updated; n++; }
+    }
+    if (n) save();
+    return n;
+  }
+  return { registerIpc, start, checkAll, exportPlain, mergePlain };
 };

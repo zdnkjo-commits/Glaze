@@ -62,6 +62,9 @@ const DEFAULT_SETTINGS = {
   hideCookies: true,
   mouseGestures: true,
   seenWelcome: false,
+  overlayOpacity: 0.92,
+  promoCodes: true,         // teste les codes promo dans les paniers
+  overlayBounds: null,
   sideOrder: null,          // ordre des icônes de la barre latérale
   sideHidden: [],           // icônes retirées
   customPanels: [],         // sites ajoutés par l'utilisateur { id, title, url, mobile }
@@ -132,7 +135,7 @@ function sideItems() {
     return { id, title: p.title, internal: !!p.internal, host, hidden: (settings.sideHidden || []).includes(id) };
   });
 }
-function saveSide() { ctx.saveSettings(); pushState(); }
+function saveSide() { settings.changedAt = Date.now(); ctx.saveSettings(); pushState(); }
 function moveSide(id, dir) {
   const ids = sideItems().filter(x => !x.hidden).map(x => x.id);
   const i = ids.indexOf(id), j = i + dir;
@@ -258,6 +261,10 @@ function pidMemMB(pid) { const m = appMetrics().find(x => x.pid === pid); return
 
 // Contexte partagé avec les modules
 const ctx = {
+  applySettings: (prevAdblock) => { nativeTheme.themeSource = settings.theme; syncCustomPanels(); if (prevAdblock !== settings.adblock) setAdblock(settings.adblock); layout(); },
+  tabWebPrefs: () => tabWebPrefs(), createTab: (u, a) => createTab(u, a), showWin: () => showWin(),
+  wireOverlayView: (wc) => { wc.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && i.key === 'Escape') {} }); },
+  openInternal: (u) => openInternal(u),
   HOME,
   quitApp: () => { quitting = true; app.quit(); },
   get hiddenLong() { return hiddenInTray && Date.now() - hiddenSince > 110000; },
@@ -282,6 +289,9 @@ const updater = require('./features/updater')(ctx);
 const importer = require('./features/import')(ctx);
 const stats = require('./features/stats')(ctx);
 const vpn = require('./features/vpn')(ctx);
+const overlay = require('./features/overlay')(ctx);
+const sync = require('./features/sync')(ctx, passwords);
+const promo = require('./features/promo')(ctx);
 
 // ---------- Arrière-plan (zone de notification) ----------
 let hiddenSince = 0;
@@ -297,6 +307,8 @@ function setupTray() {
     const menu = () => Menu.buildFromTemplate([
       { label: 'Ouvrir Glaze', click: () => showWin() },
       { label: 'Nouvel onglet', click: () => { showWin(); createTab(HOME, true); } },
+      ...(sync.isOn() ? [{ label: 'Synchroniser maintenant', click: () => sync.syncNow(false) }] : []),
+      ...(overlay.isOpen() ? [{ label: 'Afficher / cacher l\'overlay (Alt+Maj+O)', click: () => overlay.toggle() }] : []),
       { type: 'checkbox', label: 'Mode jeu', checked: !!settings.gameMode, click: () => setGameMode(!settings.gameMode) },
       { type: 'separator' },
       { label: 'Quitter Glaze', click: () => { quitting = true; app.quit(); } }
@@ -945,7 +957,7 @@ const PAL_ACTIONS = {
   stats: () => openInternal('glaze://stats/'), passwords: () => openInternal('glaze://passwords/'), bookmarks: () => openInternal('glaze://bookmarks/'),
   newcat: () => { const id = addCategory(); win.webContents.send('rename-cat', id); }, sleepall: () => { for (const t of tabs) if (t.id !== activeId) sleepTab(t); pushState(); },
   theme: () => { settings.theme = settings.theme === 'dark' ? 'light' : 'dark'; nativeTheme.themeSource = settings.theme; ctx.saveSettings(); pushState(); broadcastInternal(); },
-  vpn: () => openInternal('glaze://vpn/'), reopen: () => reopenClosed(), pip: () => togglePip(activeTab()),
+  vpn: () => openInternal('glaze://vpn/'), sync: () => { if (sync.isOn()) sync.syncNow(false); else openInternal('glaze://sync/'); }, overlay: () => { const t = activeTab(); if (t && /^https?:/.test(t.url)) overlay.open(t.url); }, reopen: () => reopenClosed(), pip: () => togglePip(activeTab()),
   welcome: () => openWelcome(), shot: () => screenshot(), translate: () => translatePage(), reader: () => readerMode(), pin: () => { if (activeId) togglePin(activeId); }, mute: () => { if (activeId) toggleMute(activeId); }
 };
 function handleShortcutAction(a) {
@@ -1011,6 +1023,7 @@ function tabMenu(tabId) {
     { label: t.pinned ? 'Détacher l\'onglet' : 'Épingler l\'onglet', click: () => togglePin(t.id) },
     ...(t.view ? [{ label: t.muted ? 'Réactiver le son' : 'Couper le son de l\'onglet', click: () => toggleMute(t.id) }] : []),
     { label: 'Dupliquer', click: () => createTab(t.url, true, t.cat) },
+    ...(/^https?:/.test(t.url) ? [{ label: 'Ouvrir en overlay (par-dessus les jeux)', click: () => overlay.open(t.url) }] : []),
     { label: t.sleeping ? 'Onglet en veille' : 'Mettre en veille', enabled: !t.sleeping && t.id !== activeId, click: () => { sleepTab(t); pushState(); } },
     { type: 'separator' },
     { label: 'Fermer les autres onglets de la catégorie', click: () => { for (const x of tabs.filter(x => x.cat === t.cat && x.id !== t.id)) closeTab(x.id); } },
@@ -1237,10 +1250,11 @@ function updateHistoryTitle(url, title) {
   if (h && h.url === url) { h.title = title; writeJSON('history.json', history); }
 }
 function isBookmarked(url) { return bookmarks.some(b => b.url === url); }
+function markBookmarkDeleted(url) { const d = readJSON('bookmarks-deleted.json', {}); d[url] = Date.now(); const keys = Object.keys(d); if (keys.length > 2000) delete d[keys[0]]; writeJSON('bookmarks-deleted.json', d); }
 function toggleBookmark(url, title, favicon) {
   if (!url || url.startsWith('glaze:')) return;
   const i = bookmarks.findIndex(b => b.url === url);
-  if (i >= 0) bookmarks.splice(i, 1);
+  if (i >= 0) { bookmarks.splice(i, 1); markBookmarkDeleted(url); }
   else bookmarks.push({ url, title: title || url, favicon: favicon || null, time: Date.now(), home: bookmarks.filter(b => b.home).length < 14 });
   writeJSON('bookmarks.json', bookmarks);
   pushState(); broadcastInternal();
@@ -1433,6 +1447,7 @@ function contextMenu(view, p) {
     items.push({ label: 'Ouvrir le lien dans un nouvel onglet', click: () => createTab(p.linkURL, false) });
     items.push({ label: 'Copier l\'adresse du lien', click: () => clipboard.writeText(p.linkURL) });
     items.push({ label: 'Télécharger le lien', click: () => wc.downloadURL(p.linkURL) });
+    if (/^https?:/i.test(p.linkURL)) items.push({ label: 'Ouvrir le lien en overlay (par-dessus les jeux)', click: () => overlay.open(p.linkURL) });
     if (/^https?:/i.test(p.linkURL)) items.push({ label: 'Analyser le lien avec VirusTotal', click: () => openVirusTotal(vtForUrl(p.linkURL)) });
     items.push({ type: 'separator' });
   }
@@ -1653,8 +1668,9 @@ function registerIpc() {
   ipcMain.handle('in:set', (e, patch) => {
     if (!isInternal(e) || !patch || typeof patch !== 'object') return;
     const allowed = ['theme', 'anim', 'sleepMinutes', 'search', 'sidebar', 'keepPanels', 'accent', 'wallpaperBlur', 'wallpaperDim',
-      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures', 'background', 'startWithWindows'];
+      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures', 'background', 'startWithWindows', 'promoCodes'];
     for (const k of allowed) if (k in patch) settings[k] = patch[k];
+    settings.changedAt = Date.now(); // pour la synchronisation
     if (typeof settings.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(settings.accent)) settings.accent = DEFAULT_SETTINGS.accent;
     settings.githubUser = String(settings.githubUser || '').trim().replace(/[^A-Za-z0-9-]/g, '').slice(0, 39);
     if ('adblock' in patch) setAdblock(patch.adblock);
@@ -1676,6 +1692,7 @@ function registerIpc() {
   ipcMain.handle('in:remove-bookmark', (e, url) => {
     if (!isInternal(e)) return;
     bookmarks = bookmarks.filter(b => b.url !== url);
+    markBookmarkDeleted(url);
     writeJSON('bookmarks.json', bookmarks); pushState(); broadcastInternal();
   });
   ipcMain.handle('in:add-bookmark', (e, url, title) => {
@@ -1779,6 +1796,9 @@ function registerIpc() {
   passwords.registerIpc(ipcMain);
   limits.registerIpc(ipcMain);
   vpn.registerIpc(ipcMain);
+  overlay.registerIpc();
+  sync.registerIpc(ipcMain);
+  promo.registerIpc();
   ipcMain.on('ui:vpn', () => vpnMenu());
   updater.registerIpc(ipcMain);
   importer.registerIpc(ipcMain);
@@ -1860,7 +1880,7 @@ else {
     registerIpc();
     createWindow();
     setupBlocker();
-    setTimeout(() => { limits.start(); stats.start(); }, 4000);
+    setTimeout(() => { limits.start(); stats.start(); passwords.start(); sync.start(); }, 4000);
     if (settings.background) setupTray();
     applyLoginItem();
     updater.start();

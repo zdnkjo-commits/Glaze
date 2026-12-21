@@ -1,0 +1,4 @@
+{
+  "_info": "Liste partagée des codes promo testés par Glaze. Une ligne par site : \"site.fr\": [\"CODE1\", \"CODE2\"]. Les clés qui commencent par _ sont ignorées. Glaze relit ce fichier toutes les 6 heures.",
+  "_exemple.fr": ["BIENVENUE10", "NOEL15"]
+}
