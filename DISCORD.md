@@ -1,13 +1,9 @@
-📏 **Taille de la barre du haut**
-• Compacte, Normale ou Grande dans les paramètres
+🧠 **Mode Brainrot**
+• Une vidéo de gameplay à côté de ta page, comme sur TikTok
+• Subway Surfers, parkour Minecraft, sauts GTA…
 
-🔑 **Mots de passe**
-• Pré-remplissage automatique sur les pages de connexion
-• Marche sur tout le site (www, login…)
+🚨 **Bouton panique**
+• Glaze disparaît en 1 clic (ou Ctrl+Maj+Q)
 
-✨ **Style Verre**
-• Mention BÊTA ajoutée
-• Survol des boutons corrigé
-
-🐛 **Corrections**
-• Les onglets en fenêtre séparée sont gardés au redémarrage
+🧮 **Limiteur de RAM**
+• Libère plus de mémoire et indique le minimum possible

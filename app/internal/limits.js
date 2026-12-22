@@ -27,6 +27,7 @@ async function tick() {
   document.querySelectorAll('input[type=range]').forEach(r => { if (document.activeElement !== r) r.value = s[r.dataset.key]; r.nextElementSibling.textContent = FMT[r.dataset.key](Number(r.value)); });
   const ram = d.ram[d.ram.length - 1] || 0, cpu = d.cpu[d.cpu.length - 1] || 0;
   $('ramNow').innerHTML = `${FMT.ramLimitMB(ram)} utilisés` + (d.active.ram ? ' · <b style="color:#ffb454">limitation active</b>' : '');
+  if (s.ramLimitOn && d.floor && d.floor > s.ramLimitMB) $('ramNow').innerHTML += `<br><span style="color:#ffb454">Impossible de descendre sous ≈ ${FMT.ramLimitMB(Math.ceil(d.floor / 50) * 50)} : tous les onglets de fond sont déjà en veille. Le reste sert à l'onglet ouvert et au moteur (affichage, carte graphique, réseau). Ferme ou mets en veille l'onglet ouvert pour libérer plus.</span>`;
   $('cpuNow').innerHTML = `${String(cpu).replace('.', ',')} % du processeur` + (d.active.cpu ? ' · <b style="color:#ffb454">limitation active</b>' : '');
   $('netNow').innerHTML = d.active.net ? `<b style="color:#ffb454">Limité à ${FMT.netLimitMbps(s.netLimitMbps)}</b>` : 'Pratique pendant un téléchargement de jeu.';
   graph($('gRam'), d.ram, Math.max(s.ramLimitMB * 1.3, ...d.ram, 512), s.ramLimitMB, s.ramLimitOn);

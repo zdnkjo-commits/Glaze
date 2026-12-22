@@ -333,3 +333,9 @@ body.idle .aurora i,body.idle .cat.active,body.idle .game.on,body.idle .pipb,bod
 .nb.vpn .cc{font-size:10.5px;font-weight:800}.nb.vpn .cc:empty{display:none}
 .nb.vpn.connecting svg{animation:vpnPulse 1s ease-in-out infinite}
 @keyframes vpnPulse{50%{opacity:.35}}
+
+/* Bouton panique et mode Brainrot */
+.nb.panic{color:#ff5a6e}
+.nb.panic:hover{background:#ff3b5c;color:#fff}
+.nb.panic[hidden]{display:none}
+.nb.brain.on{color:#fff;background:linear-gradient(135deg,#ff6fb1,#7a6bff)}

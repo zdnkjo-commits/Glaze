@@ -7,6 +7,7 @@ module.exports = (ctx) => {
   const hist = { ram: [], cpu: [] };   // 60 dernières mesures
   let cpuOverTicks = 0;
   let active = { ram: false, cpu: false, net: false };
+  let floor = 0; // mémoire minimale atteinte quand tout ce qui pouvait l'être est libéré
   let lowered = new Set();
 
   function sample() {
@@ -37,13 +38,18 @@ module.exports = (ctx) => {
     active.ram = false;
     if (ramLimit && ram > ramLimit) {
       active.ram = true;
+      // 1) onglets de fond, 2) onglet de réserve, 3) panneaux de la barre latérale (messageries en dernier)
       const c = candidates();
-      if (c.length) { ctx.sleepTab(c[0]); ctx.pushState(); }
+      let freed = false;
+      if (c.length) { ctx.sleepTab(c[0]); freed = true; }
+      else if (ctx.dropSpare && ctx.hasSpare && ctx.hasSpare()) { ctx.dropSpare(); freed = true; }
       else {
-        for (const [id, v] of Object.entries(ctx.panelViews)) {
-          if (id !== ctx.openPanel && id !== 'whatsapp' && !['hottabs', 'limits'].includes(id) && !v.webContents.isCurrentlyAudible()) { ctx.destroyPanel(id); ctx.pushState(); break; }
-        }
+        const panels = Object.entries(ctx.panelViews).filter(([id, v]) => id !== ctx.openPanel && !['hottabs', 'limits'].includes(id) && !v.webContents.isCurrentlyAudible());
+        panels.sort((a, b) => (/whatsapp|discord|messenger|telegram/.test(a[0]) ? 1 : 0) - (/whatsapp|discord|messenger|telegram/.test(b[0]) ? 1 : 0));
+        if (panels.length) { ctx.destroyPanel(panels[0][0]); freed = true; }
       }
+      if (freed) { floor = 0; ctx.pushState(); }
+      else floor = ram; // plus rien à libérer : c'est le minimum avec l'onglet ouvert
     }
 
     // --- Processeur : au-dessus de la limite, on baisse la priorité de l'arrière-plan ---
@@ -92,7 +98,7 @@ module.exports = (ctx) => {
   function registerIpc(ipcMain) {
     ipcMain.handle('in:limits-stats', (e) => {
       if (!ctx.isInternal(e)) return null;
-      return { ram: hist.ram, cpu: hist.cpu, totalRamMB: Math.round(os.totalmem() / 1048576), active: status(), settings: ctx.settings };
+      return { ram: hist.ram, cpu: hist.cpu, totalRamMB: Math.round(os.totalmem() / 1048576), active: status(), settings: ctx.settings, floor };
     });
   }
 

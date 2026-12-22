@@ -148,6 +148,8 @@ function render(s) {
   $('shield').classList.toggle('off', !s.settings.adblock);
   $('shield').title = s.siteAllowed ? 'Bloqueur coupé sur ce site (clic pour changer)' : s.settings.adblock ? `${s.blockedTab} pubs/traqueurs bloqués sur cette page · ${s.blockedTotal} depuis l'ouverture` : 'Bloqueur désactivé';
   $('game').classList.toggle('on', !!s.settings.gameMode);
+  $('brain').classList.toggle('on', !!s.brainrot);
+  $('panic').hidden = !s.panicBtn;
   $('game').setAttribute('aria-pressed', s.settings.gameMode ? 'true' : 'false');
   $('maxIcon').innerHTML = s.maximized
     ? '<rect x="7.5" y="7.5" width="11" height="11" rx="2"/><path d="M5.5 15.5v-8a2 2 0 0 1 2-2h8"/>'
@@ -228,6 +230,8 @@ $('reload').onclick = () => window.aero.reload();
 $('home').onclick = () => window.aero.home();
 $('star').onclick = () => window.aero.bookmark();
 $('game').onclick = () => window.aero.game();
+$('brain').onclick = () => window.aero.brainrot();
+$('panic').onclick = () => window.aero.panic();
 $('historyBtn').onclick = () => window.aero.open('glaze://history/');
 $('settingsBtn').onclick = () => window.aero.open('glaze://settings/');
 $('shield').onclick = () => window.aero.shield();

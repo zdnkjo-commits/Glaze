@@ -69,6 +69,7 @@ const DEFAULT_SETTINGS = {
   style: 'classique',
   uiSize: 'normal',         // taille de la barre du haut : compact | normal | large       // 'classique' | 'verre' (façon iPhone / Mac)
   overlayOpacity: 0.92,
+  panicButton: true,        // bouton rouge qui ferme Glaze instantanément
   promoCodes: true,         // teste les codes promo dans les paniers
   overlayBounds: null,
   sideOrder: null,          // ordre des icônes de la barre latérale
@@ -286,7 +287,7 @@ const ctx = {
   DATA, readJSON, writeJSON, HOME,
   pushState: () => schedulePush(), broadcastInternal: () => broadcastInternal(),
   addNotice: (n) => addNotice(n), removeNotice: (id) => removeNotice(id),
-  createTab: (u, a) => createTab(u, a), sleepTab: (t) => sleepTab(t), destroyPanel: (id) => destroyPanel(id),
+  createTab: (u, a) => createTab(u, a), sleepTab: (t) => sleepTab(t), destroyPanel: (id) => destroyPanel(id), dropSpare: () => dropSpare(), hasSpare: () => !!spareTab,
   saveSettings: () => writeJSON('settings.json', settings), memoryMB: () => memoryMB(),
   isInternal: (e) => isInternal(e),
   appMetrics: (a) => appMetrics(a)
@@ -474,15 +475,17 @@ function layout() {
   }
   const x = pageLeft();
   const t = activeTab();
+  const rightW = brView && !htmlFull ? brWidth() + MARGIN : 0;
+  if (brView) { if (htmlFull) brView.setBounds({ x: 0, y: 0, width: 0, height: 0 }); else { win.contentView.addChildView(brView); brView.setBounds({ x: w - MARGIN - brWidth(), y: uiTop(), width: brWidth(), height: Math.max(0, h - uiTop() - MARGIN) }); } }
   if (t && t.view) {
     if (htmlFull) { t.view.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(t.view); }
     else if (inSplit(t.id) && splitPartner(t.id) && splitPartner(t.id).view) {
       const L = tabs.find(z => z.id === split.left), R = tabs.find(z => z.id === split.right);
-      const total = Math.max(0, w - x - MARGIN), half = Math.floor((total - MARGIN) / 2);
+      const total = Math.max(0, w - x - MARGIN - rightW), half = Math.floor((total - MARGIN) / 2);
       if (L && L.view) L.view.setBounds({ x, y: uiTop(), width: half, height: Math.max(0, h - uiTop() - MARGIN) });
       if (R && R.view) R.view.setBounds({ x: x + half + MARGIN, y: uiTop(), width: total - half - MARGIN, height: Math.max(0, h - uiTop() - MARGIN) });
     }
-    else t.view.setBounds({ x, y: uiTop(), width: Math.max(0, w - x - MARGIN), height: Math.max(0, h - uiTop() - MARGIN) });
+    else t.view.setBounds({ x, y: uiTop(), width: Math.max(0, w - x - MARGIN - rightW), height: Math.max(0, h - uiTop() - MARGIN) });
   }
   if (peek.backdrop) {
     win.contentView.addChildView(peek.backdrop); peek.backdrop.setBounds({ x: 0, y: 0, width: w, height: h });
@@ -817,6 +820,66 @@ function attachTab(entry) {
   showWin();
 }
 
+// ---------- Mode Brainrot : une vidéo de gameplay à côté de la page, comme les vidéos TikTok ----------
+const BRAINROT = [
+  ['subway', 'Subway Surfers', 'subway surfers gameplay no copyright'],
+  ['parkour', 'Parkour Minecraft (sauts)', 'minecraft parkour gameplay no copyright'],
+  ['jumps', 'Sauts satisfaisants (GTA / voitures)', 'gta ramp jumps gameplay no copyright'],
+  ['facetoface', 'Face to face La Salle', 'face to face la salle'],
+  ['soap', 'Découpe de savon (satisfaisant)', 'soap cutting satisfying no talking']
+];
+let brView = null, brKind = null;
+const brWidth = () => { const [w] = win.getContentSize(); return Math.max(260, Math.min(420, Math.round(w * 0.26))); };
+async function brainrotIds(query) {
+  try {
+    const r = await net.fetch('https://www.youtube.com/results?search_query=' + encodeURIComponent(query) + '&sp=EgIYAg%253D%253D', { headers: { 'Accept-Language': 'fr-FR,fr;q=0.9' } });
+    const html = await r.text();
+    const ids = [...new Set([...html.matchAll(/"videoId":"([\w-]{11})"/g)].map(m => m[1]))];
+    return ids.slice(0, 12);
+  } catch { return []; }
+}
+async function startBrainrot(kind) {
+  const item = BRAINROT.find(b => b[0] === kind) || BRAINROT[0];
+  brKind = item[0];
+  if (!brView) {
+    brView = new WebContentsView({ webPreferences: { contextIsolation: true, sandbox: true, autoplayPolicy: 'no-user-gesture-required' } });
+    brView.setBackgroundColor('#000000');
+    try { brView.setBorderRadius(14); } catch {}
+    brView.webContents.setWindowOpenHandler(({ url }) => { createTab(url, true); return { action: 'deny' }; });
+    // vidéo en plein cadre vertical, comme sur TikTok, sans les titres par-dessus
+    brView.webContents.on('dom-ready', () => { brView && brView.webContents.insertCSS('html,body{background:#000!important}.html5-video-container,.html5-main-video,video{width:100%!important;height:100%!important;left:0!important;top:0!important}video{object-fit:cover!important}.ytp-chrome-top,.ytp-pause-overlay,.ytp-watermark,.ytp-gradient-top,.ytp-youtube-button,.ytp-show-cards-title{display:none!important}').catch(() => {}); });
+    brView.webContents.on('will-navigate', (e, url) => { if (!/youtube(-nocookie)?\.com\/embed\//.test(url)) { e.preventDefault(); createTab(url, true); } });
+  }
+  layout(); pushState();
+  const ids = await brainrotIds(item[2]);
+  if (!brView) return;
+  if (!ids.length) { brView.webContents.loadURL('https://www.youtube.com/results?search_query=' + encodeURIComponent(item[2])); return; }
+  const id = ids[Math.floor(Math.random() * Math.min(ids.length, 6))];
+  const pl = ids.filter(x => x !== id).slice(0, 8).join(',');
+  brView.webContents.loadURL(`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id},${pl}&modestbranding=1&rel=0&playsinline=1`, { httpReferrer: 'https://glaze.app/' });
+}
+function stopBrainrot() {
+  if (!brView) return;
+  try { win.contentView.removeChildView(brView); } catch {}
+  try { brView.webContents.close(); } catch {}
+  brView = null; brKind = null; layout(); pushState();
+}
+function brainrotMenu() {
+  const t = BRAINROT.map(([k, n]) => ({ type: 'radio', label: n, checked: brKind === k, click: () => startBrainrot(k) }));
+  t.unshift({ label: 'Mode Brainrot : une vidéo à côté de ta page', enabled: false });
+  if (brView) t.push({ type: 'separator' }, { label: 'Autre vidéo', click: () => startBrainrot(brKind) }, { label: 'Arrêter', click: () => stopBrainrot() });
+  Menu.buildFromTemplate(t).popup({ window: win });
+}
+
+// ---------- Bouton panique : Glaze disparaît instantanément ----------
+function panic() {
+  try { saveSession(true); } catch {}
+  for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.setAudioMuted(true); w.hide(); } catch {} }
+  try { if (tray) tray.destroy(); } catch {}
+  quitting = true;
+  setImmediate(() => app.exit(0));
+}
+
 function sortPinned() { // onglets épinglés toujours en tête de leur catégorie
   const order = new Map(tabs.map((t, i) => [t, i]));
   tabs.sort((a, b) => (a.cat === b.cat ? ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || order.get(a) - order.get(b) : order.get(a) - order.get(b)));
@@ -1057,7 +1120,7 @@ const PAL_ACTIONS = {
   stats: () => openInternal('glaze://stats/'), passwords: () => openInternal('glaze://passwords/'), bookmarks: () => openInternal('glaze://bookmarks/'),
   newcat: () => { const id = addCategory(); win.webContents.send('rename-cat', id); }, sleepall: () => { for (const t of tabs) if (t.id !== activeId) sleepTab(t); pushState(); },
   theme: () => { settings.theme = settings.theme === 'dark' ? 'light' : 'dark'; nativeTheme.themeSource = settings.theme; ctx.saveSettings(); pushState(); broadcastInternal(); },
-  vpn: () => openInternal('glaze://vpn/'), sync: () => { if (sync.isOn()) sync.syncNow(false); else openInternal('glaze://sync/'); }, overlay: () => { const t = activeTab(); if (t && /^https?:/.test(t.url)) overlay.open(t.url); }, reopen: () => reopenClosed(), pip: () => togglePip(activeTab()),
+  vpn: () => openInternal('glaze://vpn/'), brainrot: () => { if (brView) stopBrainrot(); else startBrainrot('subway'); }, panic: () => panic(), sync: () => { if (sync.isOn()) sync.syncNow(false); else openInternal('glaze://sync/'); }, overlay: () => { const t = activeTab(); if (t && /^https?:/.test(t.url)) overlay.open(t.url); }, reopen: () => reopenClosed(), pip: () => togglePip(activeTab()),
   welcome: () => openWelcome(), shot: () => screenshot(), translate: () => translatePage(), reader: () => readerMode(), pin: () => { if (activeId) togglePin(activeId); }, mute: () => { if (activeId) toggleMute(activeId); }
 };
 function handleShortcutAction(a) {
@@ -1535,6 +1598,7 @@ function handleShortcut(e, input) {
   else if (ctrl && k === 'j') createTab('glaze://downloads/', true);
   else if (ctrl && k === 'd') { if (tab) toggleBookmark(tab.url, tab.title, tab.favicon); }
   else if (ctrl && input.shift && k === 'g') setGameMode(!settings.gameMode);
+  else if (ctrl && input.shift && k === 'q') panic();
   else if (ctrl && input.shift && k === 'p') { if (tab) togglePip(tab); }
   else if (k === 'f11') win.setFullScreen(!win.isFullScreen());
   else if (k === 'f12' && wc) wc.toggleDevTools();
@@ -1621,6 +1685,7 @@ function pushState() {
     siteAllowed: !!(t && /^https?:/.test(t.url) && siteAllowed(t.url)),
     fullscreen: htmlFull,
     blockedTotal,
+    brainrot: !!brView, panicBtn: settings.panicButton !== false,
     vpn: vpn.status(),
     bookmarked: t ? isBookmarked(t.url) : false,
     secure: !!(t && (/^https:/.test(t.url) || (/^glaze:/.test(t.url) && !t.url.startsWith('glaze://error')))),
@@ -1782,7 +1847,7 @@ function registerIpc() {
   ipcMain.handle('in:set', (e, patch) => {
     if (!isInternal(e) || !patch || typeof patch !== 'object') return;
     const allowed = ['theme', 'anim', 'sleepMinutes', 'search', 'sidebar', 'keepPanels', 'accent', 'wallpaperBlur', 'wallpaperDim',
-      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures', 'background', 'startWithWindows', 'promoCodes', 'style', 'uiSize'];
+      'sounds', 'soundVolume', 'autoPip', 'passwordSave', 'ramLimitOn', 'ramLimitMB', 'cpuLimitOn', 'cpuLimitPct', 'netLimitOn', 'netLimitMbps', 'githubUser', 'autoUpdate', 'restoreSession', 'hideCookies', 'mouseGestures', 'background', 'startWithWindows', 'promoCodes', 'style', 'uiSize', 'panicButton'];
     for (const k of allowed) if (k in patch) settings[k] = patch[k];
     settings.changedAt = Date.now(); // pour la synchronisation
     if (!['classique', 'verre'].includes(settings.style)) settings.style = 'classique';
@@ -1932,6 +1997,8 @@ function registerIpc() {
     else if (c === 'close') dw.close();
   });
   ipcMain.on('ui:dl-pop', (e, right) => openDlPop(right));
+  ipcMain.on('ui:brainrot', () => brainrotMenu());
+  ipcMain.on('ui:panic', (e) => { if (e.sender === win.webContents) panic(); });
   ipcMain.on('dlp:close', (e) => { if (dlpView && e.sender === dlpView.webContents) closeDlPop(); });
   ipcMain.on('dlp:act', (e, name, id) => {
     if (!dlpView || e.sender !== dlpView.webContents) return;

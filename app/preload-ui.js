@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('aero', {
   shield: send('ui:shield'),
   vpn: send('ui:vpn'),
   dlPop: send('ui:dl-pop'),
+  brainrot: send('ui:brainrot'),
+  panic: send('ui:panic'),
   detach: send('ui:detach'),
   find: send('ui:find'),
   findStop: send('ui:find-stop'),
